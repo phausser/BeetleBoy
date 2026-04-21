@@ -39,6 +39,13 @@ export function normalizeRoadPosition(position) {
   return ((position % TRACK_LENGTH) + TRACK_LENGTH) % TRACK_LENGTH;
 }
 
+export function getRoadCurveAt(position) {
+  const normalizedPosition = normalizeRoadPosition(position);
+  const index = Math.floor(normalizedPosition / SEGMENT_LENGTH);
+
+  return roadSegments[index].curve;
+}
+
 export function getVisibleSegments(position, drawDistance = DRAW_DISTANCE) {
   const normalizedPosition = normalizeRoadPosition(position);
   const baseIndex = Math.floor(normalizedPosition / SEGMENT_LENGTH);

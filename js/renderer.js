@@ -197,48 +197,53 @@ function drawRoad(context, canvas, roadPosition) {
   }
 }
 
-function drawPlayer(context, canvas, player) {
+function drawPlayer(context, canvas, player, elapsedTime) {
   const { width, height } = canvas;
   const roadCenterX = width * 0.5;
-  const roadHalfWidth = width * 0.41;
+  const roadHalfWidth = width * 0.36;
   const carWidth = player.width;
   const carHeight = player.height;
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
   const carY = height * 0.78;
   const lean = player.steering * 9;
+  const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
+  const bodyColor = player.isOffroad ? "#d92f5b" : COLORS.car;
 
-  context.fillStyle = COLORS.car;
   drawPolygon(
     context,
     [
-      { x: carX + 12 + lean, y: carY + carHeight },
-      { x: carX + carWidth - 12 + lean, y: carY + carHeight },
-      { x: carX + carWidth - 21 - lean, y: carY + 10 },
-      { x: carX + 21 - lean, y: carY + 10 },
+      { x: carX + 12 + lean + shake, y: carY + carHeight },
+      { x: carX + carWidth - 12 + lean + shake, y: carY + carHeight },
+      { x: carX + carWidth - 21 - lean + shake, y: carY + 10 },
+      { x: carX + 21 - lean + shake, y: carY + 10 },
     ],
-    COLORS.car,
+    bodyColor,
   );
 
-  context.fillStyle = COLORS.windshield;
   drawPolygon(
     context,
     [
-      { x: carX + 31 - lean * 0.4, y: carY + 8 },
-      { x: carX + carWidth - 31 - lean * 0.4, y: carY + 8 },
-      { x: carX + carWidth - 23 + lean * 0.3, y: carY + 27 },
-      { x: carX + 23 + lean * 0.3, y: carY + 27 },
+      { x: carX + 31 - lean * 0.4 + shake, y: carY + 8 },
+      { x: carX + carWidth - 31 - lean * 0.4 + shake, y: carY + 8 },
+      { x: carX + carWidth - 23 + lean * 0.3 + shake, y: carY + 27 },
+      { x: carX + 23 + lean * 0.3 + shake, y: carY + 27 },
     ],
     COLORS.windshield,
   );
 
   context.fillStyle = "#20242f";
-  context.fillRect(carX + 10 + lean, carY + carHeight - 8, 18, 8);
-  context.fillRect(carX + carWidth - 28 + lean, carY + carHeight - 8, 18, 8);
+  context.fillRect(carX + 10 + lean + shake, carY + carHeight - 8, 18, 8);
+  context.fillRect(
+    carX + carWidth - 28 + lean + shake,
+    carY + carHeight - 8,
+    18,
+    8,
+  );
 }
 
 export function renderScene(context, canvas, game) {
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground(context, canvas, game.roadPosition);
   drawRoad(context, canvas, game.roadPosition);
-  drawPlayer(context, canvas, game.player);
+  drawPlayer(context, canvas, game.player, game.elapsedTime);
 }

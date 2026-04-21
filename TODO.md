@@ -35,11 +35,11 @@
 - [x] Kollisionsbereich für das Fahrzeug festlegen
 
 ## 5. Fahrgefühl
-- [ ] Grundgeschwindigkeit definieren
-- [ ] Vorwärtsbewegung der Strecke umsetzen
+- [x] Grundgeschwindigkeit definieren
+- [x] Vorwärtsbewegung der Strecke umsetzen
 - [ ] Optional Beschleunigen und Bremsen ergänzen
-- [ ] Kurvengefühl durch seitliche Verschiebung simulieren
-- [ ] Offroad-Effekt außerhalb der Fahrbahn überlegen
+- [x] Kurvengefühl durch seitliche Verschiebung simulieren
+- [x] Offroad-Effekt außerhalb der Fahrbahn überlegen
 
 ## 6. Sammelobjekte
 - [ ] Fahnen-Sprite erstellen oder einbinden

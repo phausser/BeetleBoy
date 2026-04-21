@@ -1,6 +1,6 @@
 import { createInput } from "./input.js";
 import { createPlayer, resetPlayer, updatePlayer } from "./player.js";
-import { TRACK_LENGTH } from "./road.js";
+import { TRACK_LENGTH, getRoadCurveAt } from "./road.js";
 import { renderScene } from "./renderer.js";
 
 const canvas = document.querySelector("#game-canvas");
@@ -18,11 +18,12 @@ const game = {
   state: "menu",
   roadPosition: 0,
   elapsedTime: 0,
+  baseSpeed: 2000,
+  speed: 2000,
   player: createPlayer(),
 };
 
 const MAX_DELTA_TIME = 0.05;
-const ROAD_SCROLL_SPEED = 620;
 
 let lastFrameTime = 0;
 
@@ -34,6 +35,7 @@ function startGame() {
   game.score = 0;
   game.roadPosition = 0;
   game.elapsedTime = 0;
+  game.speed = game.baseSpeed;
   resetPlayer(game.player);
   game.state = "playing";
 }
@@ -44,9 +46,15 @@ function update(deltaTime) {
   }
 
   game.elapsedTime += deltaTime;
+  game.speed = game.player.isOffroad ? game.baseSpeed * 0.82 : game.baseSpeed;
   game.roadPosition =
-    (game.roadPosition + ROAD_SCROLL_SPEED * deltaTime) % TRACK_LENGTH;
-  updatePlayer(game.player, input, deltaTime);
+    (game.roadPosition + game.speed * deltaTime) % TRACK_LENGTH;
+  updatePlayer(
+    game.player,
+    input,
+    deltaTime,
+    getRoadCurveAt(game.roadPosition),
+  );
 }
 
 function syncUi() {
