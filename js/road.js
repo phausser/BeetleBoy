@@ -1,5 +1,5 @@
-export const SEGMENT_LENGTH = 120;
-export const DRAW_DISTANCE = 90;
+export const SEGMENT_LENGTH = 150;
+export const DRAW_DISTANCE = 450;
 
 function makeRoad() {
   const segments = [];

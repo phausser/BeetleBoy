@@ -32,6 +32,12 @@ Der Spieler steuert das Auto nur auf der **horizontalen Achse**:
 - **Links** bewegen
 - **Rechts** bewegen
 
+Aktueller MVP-Stand:
+- Pfeiltasten links/rechts und `A` / `D`
+- Direkte Arcade-Bewegung mit leichter seitlicher Geschwindigkeit
+- Kurven drücken das Fahrzeug dezent seitlich
+- Außerhalb der Fahrbahn gibt es zunächst einen Offroad-Effekt statt sofortigem Game Over
+
 Optionale Erweiterungen später:
 - Beschleunigen
 - Bremsen
@@ -77,6 +83,14 @@ Empfohlener Stil:
 - Lesbare UI
 - Arcade-Look statt Realismus
 
+Aktuelle Stilentscheidung:
+- Seite schwarz
+- Spiel-/Canvas-Hintergrund helles Himmelblau
+- Himmel im Canvas hellblau bis sehr hellblau
+- Berge als zwei graue Parallax-Ebenen aus gleichseitigen Dreiecken
+- Vordere Berge dunkler und größer als hintere Berge
+- HUD und Starttext ohne Rahmen und ohne Hintergrund
+
 Assets:
 - Auto-Sprite
 - Fahnen-Sprite
@@ -96,12 +110,12 @@ Assets:
     style.css
   /js
     main.js
-    game.js
     road.js
     player.js
-    collectibles.js
     renderer.js
     input.js
+    game.js
+    collectibles.js
     ui.js
   /assets
     /images
@@ -135,6 +149,7 @@ Assets:
 - Game State verwalten
 - Update- und Render-Ablauf koordinieren
 - Reset / Start / Pause / Game Over steuern
+- Aktuell noch nicht vorhanden; `main.js` verwaltet den kleinen MVP-State direkt.
 
 #### `road.js`
 - Streckensegmente definieren
@@ -151,6 +166,7 @@ Assets:
 - Positionen verwalten
 - Einsammeln erkennen
 - Punktevergabe auslösen
+- Noch nicht vorhanden; ab Sammelobjekt-Schritt anlegen.
 
 #### `renderer.js`
 - Fahrbahn zeichnen
@@ -166,6 +182,7 @@ Assets:
 - Punkteanzeige
 - Startscreen
 - Game-Over-Anzeige
+- Noch nicht vorhanden; HUD ist aktuell klein genug fuer `main.js` plus HTML/CSS.
 
 ---
 
@@ -176,7 +193,7 @@ Die Straße basiert auf Segmenten.
 
 Jedes Segment kann Eigenschaften haben wie:
 - `curve`: Stärke der Kurve
-- `hill`: Höhe / Steigung
+- `elevation`: Höhe / Steigung
 - `length`: Länge des Abschnitts
 - `color`: Farbvariation für Fahrbahn oder Rand
 
@@ -208,8 +225,11 @@ Der Spieler hat mindestens folgende Zustände:
 - Optional leichte Drift-/Trägheitswirkung
 
 ### MVP-Verhalten
-- Links/Rechts-Tasten bewegen das Auto sofort
-- Das Fahrzeug darf nicht unendlich aus dem sichtbaren Bereich fahren
+- Links/Rechts-Tasten und `A` / `D` bewegen das Auto.
+- Das Fahrzeug startet bei `x = 0` in der Straßenmitte.
+- `x` ist eine relative Straßenposition: `0` Mitte, `-1` linker Rand, `1` rechter Rand.
+- Für Offroad darf das Fahrzeug leicht über den Rand hinaus, bleibt aber sichtbar.
+- Player-State enthält `x`, `speedX`, `steering`, `isOffroad`, Größe und Kollisionsradius.
 
 ---
 
@@ -258,6 +278,12 @@ Die Spielwelt bewegt sich scheinbar nach vorne, indem die Kamera entlang der Seg
 **Empfohlen:** Endlosstrecke mit wiederverwendbaren Segmentmustern  
 Das ist einfacher umzusetzen als ein komplexer Rundkurs.
 
+Aktueller Stand:
+- `game.baseSpeed` definiert die Grundgeschwindigkeit.
+- `game.speed` bewegt `roadPosition` pro Frame.
+- Offroad reduziert die effektive Geschwindigkeit leicht.
+- Kurven werden über die aktuelle Segmentkurve auf das Fahrzeug übertragen.
+
 ---
 
 ## 7. Rendering
@@ -270,6 +296,11 @@ Empfohlene Zeichenreihenfolge pro Frame:
 4. Streckenobjekte / Fahnen
 5. Spielerfahrzeug
 6. HUD / Punkteanzeige
+
+Aktuelle Rendering-Regeln:
+- Die Straße wird als Segment-Trapeze von fern nach nah gezeichnet.
+- Die nahe Straßenkante wird bis unter den unteren Canvas-Rand projiziert, damit bei Gefällen kein Hintergrund durchscheint.
+- Die Mittelmarkierung nutzt eine stabile Welt-/Segmentphase statt den sichtbaren Render-Index, damit sie nicht springt.
 
 ## 7.2 Rendering-Anforderungen
 - Flüssige Darstellung mit `requestAnimationFrame`
@@ -295,8 +326,8 @@ Begründung:
 - Game-Over-Text oder Neustart-Hinweis
 
 ### MVP-HUD
-- Oben links: `Score: 000000`
-- Mitte beim Start: `Press Enter to Start`
+- Oben links: `Score 000000`, weiß, ohne Rahmen und Hintergrund
+- Mitte beim Start: `Press Enter to Start`, weiß, blinkend, ohne Rahmen und Hintergrund
 - Nach Game Over: `Game Over - Press Enter`
 
 ---
@@ -370,6 +401,10 @@ Spiel läuft mit Strafpunkten oder Verlangsamung weiter.
 **Empfohlen:** Wenn das Fahrzeug die Fahrbahn deutlich verlässt, wird ein `gameover` ausgelöst.  
 Das ist technisch einfach und für den Start klar verständlich.
 
+Aktueller Zwischenstand:
+- Offroad ist vorbereitet und verlangsamt das Fahrzeug leicht.
+- Game Over bei deutlich zu weitem Offroad-Fahren wird erst im Spielstatus-Schritt umgesetzt.
+
 ---
 
 ## 13. Balancing
@@ -415,10 +450,8 @@ Das Projekt soll leicht ausbaubar sein für:
 {
   index: 0,
   curve: 0.2,
-  hill: 10,
-  worldY: 0,
-  color: "light",
-  collectibles: []
+  elevation: 10,
+  color: 0
 }
 ```
 
@@ -427,11 +460,12 @@ Das Projekt soll leicht ausbaubar sein für:
 ```js
 {
   x: 0,
-  laneOffset: 0,
-  moveSpeed: 0.05,
-  sprite: "car.png",
-  score: 0,
-  alive: true
+  speedX: 0,
+  steering: 0,
+  isOffroad: false,
+  width: 92,
+  height: 58,
+  collisionRadius: 0.13
 }
 ```
 

@@ -1,4 +1,4 @@
-import { DRAW_DISTANCE, getVisibleSegments } from "./road.js";
+import { getVisibleSegments } from "./road.js";
 
 const COLORS = {
   skyTop: "#b9eaff",
@@ -7,17 +7,20 @@ const COLORS = {
   grassDark: "#398f50",
   mountainFar: "#c8ced4",
   mountainNear: "#8f98a2",
-  roadLight: "#666b78",
-  roadDark: "#565b66",
+  roadLight: "#6c6c6c",
+  roadDark: "#666666",
   rumbleLight: "#fff4d8",
   rumbleDark: "#e34b5f",
-  lane: "#f7df58",
+  lane: "#ffffff",
   car: "#ff426d",
   windshield: "#ffffff",
 };
 
-const LANE_STRIPE_PERIOD = 6;
-const LANE_STRIPE_LENGTH = 3;
+const BACKGROUND_DIRECTION_LOOKAHEAD = 100;
+const MOUNTAIN_FAR_SIZE = 0.068;
+const MOUNTAIN_NEAR_SIZE = 0.165;
+const MOUNTAIN_FAR_PARALLAX = 0.009;
+const MOUNTAIN_NEAR_PARALLAX = 0.036;
 
 function drawPolygon(context, points, color) {
   context.fillStyle = color;
@@ -48,7 +51,7 @@ function drawEquilateralMountain(context, centerX, baseY, sideLength, color) {
 }
 
 function drawMountainLayer(context, offset, horizon, width, sideLength, color) {
-  const spacing = sideLength * 0.88;
+  const spacing = sideLength;
   const startX = offset - sideLength;
   const count = Math.ceil(width / spacing) + 5;
 
@@ -63,11 +66,45 @@ function drawMountainLayer(context, offset, horizon, width, sideLength, color) {
   }
 }
 
-function drawBackground(context, canvas, roadPosition) {
+function interpolateEdgeX(farX, nearX, farY, nearY, targetY) {
+  const height = nearY - farY;
+
+  if (Math.abs(height) < 0.001) {
+    return farX;
+  }
+
+  return farX + (nearX - farX) * ((targetY - farY) / height);
+}
+
+function getRoadDirection(visibleSegments) {
+  let totalCurve = 0;
+  let totalWeight = 0;
+
+  for (const item of visibleSegments) {
+    if (item.step > BACKGROUND_DIRECTION_LOOKAHEAD) {
+      break;
+    }
+
+    const progress = item.step / BACKGROUND_DIRECTION_LOOKAHEAD;
+    const weight = (1 - progress) ** 2;
+
+    totalCurve += item.segment.curve * weight;
+    totalWeight += weight;
+  }
+
+  return totalWeight > 0 ? totalCurve / totalWeight : 0;
+}
+
+function drawBackground(context, canvas, visibleSegments, roadPosition) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
-  const farParallax = -(roadPosition * 0.018) % width;
-  const nearParallax = -(roadPosition * 0.032) % width;
+  const roadDirection = getRoadDirection(visibleSegments);
+  const farParallax = -(roadPosition * MOUNTAIN_FAR_PARALLAX) % width;
+  const nearParallax = -(roadPosition * MOUNTAIN_NEAR_PARALLAX) % width;
+  const farDirectionOffset = -roadDirection * width * 0.03;
+  const nearDirectionOffset = -roadDirection * width * 0.11;
+  const farBaseY = horizon - height * 0.045;
+  const nearBaseY = horizon + height * 0.06;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
   sky.addColorStop(0, COLORS.skyTop);
@@ -83,18 +120,18 @@ function drawBackground(context, canvas, roadPosition) {
   for (let repeat = -1; repeat <= 1; repeat += 1) {
     drawMountainLayer(
       context,
-      farParallax + repeat * width + width * 0.04,
-      horizon,
+      farParallax + farDirectionOffset + repeat * width,
+      farBaseY,
       width,
-      width * 0.09,
+      width * MOUNTAIN_FAR_SIZE,
       COLORS.mountainFar,
     );
     drawMountainLayer(
       context,
-      nearParallax + repeat * width - width * 0.02,
-      horizon,
+      nearParallax + nearDirectionOffset + repeat * width + width * 0.03,
+      nearBaseY,
       width,
-      width * 0.13,
+      width * MOUNTAIN_NEAR_SIZE,
       COLORS.mountainNear,
     );
   }
@@ -106,7 +143,7 @@ function drawBackground(context, canvas, roadPosition) {
 function projectRoad(visibleSegments, canvas) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
-  const roadArea = height * 0.64;
+  const roadArea = height * 0.84;
   const screenBottom = height + 80;
   const projected = [];
   let lateralOffset = 0;
@@ -124,9 +161,6 @@ function projectRoad(visibleSegments, canvas) {
 
     projected.push({
       color: item.segment.color,
-      lanePhase:
-        (item.worldIndex - item.segmentPercent + LANE_STRIPE_PERIOD) %
-        LANE_STRIPE_PERIOD,
       centerX,
       y,
       laneWidth,
@@ -143,56 +177,155 @@ function projectRoad(visibleSegments, canvas) {
   return projected;
 }
 
-function drawRoad(context, canvas, roadPosition) {
-  const visibleSegments = getVisibleSegments(roadPosition);
+function drawRoad(context, canvas, visibleSegments) {
   const projected = projectRoad(visibleSegments, canvas);
+  const spans = [];
 
   for (let index = projected.length - 1; index > 0; index -= 1) {
     const far = projected[index];
     const near = projected[index - 1];
     const isLight = near.color === 0;
+    const farY = far.y - 1.2;
+    const nearY = near.y + 1.2;
+    const farLeftRumble = interpolateEdgeX(
+      far.leftRumble,
+      near.leftRumble,
+      far.y,
+      near.y,
+      farY,
+    );
+    const farRightRumble = interpolateEdgeX(
+      far.rightRumble,
+      near.rightRumble,
+      far.y,
+      near.y,
+      farY,
+    );
+    const nearLeftRumble = interpolateEdgeX(
+      far.leftRumble,
+      near.leftRumble,
+      far.y,
+      near.y,
+      nearY,
+    );
+    const nearRightRumble = interpolateEdgeX(
+      far.rightRumble,
+      near.rightRumble,
+      far.y,
+      near.y,
+      nearY,
+    );
+    const farLeftRoad = interpolateEdgeX(
+      far.leftRoad,
+      near.leftRoad,
+      far.y,
+      near.y,
+      farY,
+    );
+    const farRightRoad = interpolateEdgeX(
+      far.rightRoad,
+      near.rightRoad,
+      far.y,
+      near.y,
+      farY,
+    );
+    const nearLeftRoad = interpolateEdgeX(
+      far.leftRoad,
+      near.leftRoad,
+      far.y,
+      near.y,
+      nearY,
+    );
+    const nearRightRoad = interpolateEdgeX(
+      far.rightRoad,
+      near.rightRoad,
+      far.y,
+      near.y,
+      nearY,
+    );
+    const span = {
+      farY,
+      nearY,
+      grassColor: !isLight ? COLORS.grassLight : COLORS.grassDark,
+      rumbleColor: !isLight ? COLORS.rumbleLight : COLORS.rumbleDark,
+      roadColor: !isLight ? COLORS.roadLight : COLORS.roadDark,
+      rumblePoints: [
+        { x: farLeftRumble, y: farY },
+        { x: farRightRumble, y: farY },
+        { x: nearRightRumble, y: nearY },
+        { x: nearLeftRumble, y: nearY },
+      ],
+      roadPoints: [
+        { x: farLeftRoad, y: farY },
+        { x: farRightRoad, y: farY },
+        { x: nearRightRoad, y: nearY },
+        { x: nearLeftRoad, y: nearY },
+      ],
+      lanePoints: null,
+    };
 
-    context.fillStyle = isLight ? COLORS.grassLight : COLORS.grassDark;
+    if (!isLight) {
+      const farLeftLane = interpolateEdgeX(
+        far.centerX - far.laneWidth,
+        near.centerX - near.laneWidth,
+        far.y,
+        near.y,
+        far.y,
+      );
+      const farRightLane = interpolateEdgeX(
+        far.centerX + far.laneWidth,
+        near.centerX + near.laneWidth,
+        far.y,
+        near.y,
+        far.y,
+      );
+      const nearLeftLane = interpolateEdgeX(
+        far.centerX - far.laneWidth,
+        near.centerX - near.laneWidth,
+        far.y,
+        near.y,
+        near.y,
+      );
+      const nearRightLane = interpolateEdgeX(
+        far.centerX + far.laneWidth,
+        near.centerX + near.laneWidth,
+        far.y,
+        near.y,
+        near.y,
+      );
+
+      span.lanePoints = [
+        { x: farLeftLane, y: far.y },
+        { x: farRightLane, y: far.y },
+        { x: nearRightLane, y: near.y },
+        { x: nearLeftLane, y: near.y },
+      ];
+    }
+
+    spans.push(span);
+  }
+
+  for (const span of spans) {
+    context.fillStyle = span.grassColor;
     context.fillRect(
       0,
-      far.y,
+      span.farY,
       canvas.width,
-      Math.max(1, near.y - far.y + 1),
+      Math.max(1, span.nearY - span.farY),
     );
+  }
 
-    drawPolygon(
-      context,
-      [
-        { x: far.leftRumble, y: far.y },
-        { x: far.rightRumble, y: far.y },
-        { x: near.rightRumble, y: near.y },
-        { x: near.leftRumble, y: near.y },
-      ],
-      isLight ? COLORS.rumbleLight : COLORS.rumbleDark,
-    );
+  for (const span of spans) {
+    drawPolygon(context, span.rumblePoints, span.rumbleColor);
+  }
 
-    drawPolygon(
-      context,
-      [
-        { x: far.leftRoad, y: far.y },
-        { x: far.rightRoad, y: far.y },
-        { x: near.rightRoad, y: near.y },
-        { x: near.leftRoad, y: near.y },
-      ],
-      isLight ? COLORS.roadLight : COLORS.roadDark,
-    );
+  for (const span of spans) {
+    drawPolygon(context, span.roadPoints, span.roadColor);
+  }
 
-    if (near.lanePhase < LANE_STRIPE_LENGTH) {
-      drawPolygon(
-        context,
-        [
-          { x: far.centerX - far.laneWidth, y: far.y },
-          { x: far.centerX + far.laneWidth, y: far.y },
-          { x: near.centerX + near.laneWidth, y: near.y },
-          { x: near.centerX - near.laneWidth, y: near.y },
-        ],
-        COLORS.lane,
-      );
+  for (const span of spans) {
+    if (span.lanePoints) {
+      drawPolygon(context, span.lanePoints, COLORS.lane);
     }
   }
 }
@@ -205,7 +338,7 @@ function drawPlayer(context, canvas, player, elapsedTime) {
   const carHeight = player.height;
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
   const carY = height * 0.78;
-  const lean = player.steering * 9;
+  const lean = -player.steering * 9;
   const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
   const bodyColor = player.isOffroad ? "#d92f5b" : COLORS.car;
 
@@ -242,8 +375,10 @@ function drawPlayer(context, canvas, player, elapsedTime) {
 }
 
 export function renderScene(context, canvas, game) {
+  const visibleSegments = getVisibleSegments(game.roadPosition);
+
   context.clearRect(0, 0, canvas.width, canvas.height);
-  drawBackground(context, canvas, game.roadPosition);
-  drawRoad(context, canvas, game.roadPosition);
+  drawBackground(context, canvas, visibleSegments, game.roadPosition);
+  drawRoad(context, canvas, visibleSegments);
   drawPlayer(context, canvas, game.player, game.elapsedTime);
 }

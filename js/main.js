@@ -18,8 +18,8 @@ const game = {
   state: "menu",
   roadPosition: 0,
   elapsedTime: 0,
-  baseSpeed: 2000,
-  speed: 2000,
+  baseSpeed: 5000,
+  speed: 5000,
   player: createPlayer(),
 };
 
