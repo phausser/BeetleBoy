@@ -10,14 +10,40 @@ if (!canvas || !context || !scoreElement || !messageElement) {
 const game = {
   score: 0,
   state: "menu",
+  roadOffset: 0,
+  elapsedTime: 0,
 };
+
+const MAX_DELTA_TIME = 0.05;
+const ROAD_SCROLL_SPEED = 280;
+
+let lastFrameTime = 0;
 
 function formatScore(score) {
   return String(score).padStart(6, "0");
 }
 
+function startGame() {
+  game.score = 0;
+  game.roadOffset = 0;
+  game.elapsedTime = 0;
+  game.state = "playing";
+}
+
+function update(deltaTime) {
+  if (game.state !== "playing") {
+    return;
+  }
+
+  game.elapsedTime += deltaTime;
+  game.roadOffset = (game.roadOffset + ROAD_SCROLL_SPEED * deltaTime) % 160;
+}
+
 function drawPlaceholderScene() {
   const { width, height } = canvas;
+  const markerWidth = width * 0.01;
+  const markerHeight = height * 0.08;
+  const markerGap = height * 0.06;
 
   const sky = context.createLinearGradient(0, 0, 0, height * 0.58);
   sky.addColorStop(0, "#55b9ff");
@@ -38,8 +64,22 @@ function drawPlaceholderScene() {
   context.fill();
 
   context.fillStyle = "#f5d547";
-  context.fillRect(width * 0.495, height * 0.68, width * 0.01, height * 0.08);
-  context.fillRect(width * 0.495, height * 0.82, width * 0.01, height * 0.12);
+  for (
+    let markerY = height * 0.62 + game.roadOffset;
+    markerY < height + markerHeight;
+    markerY += markerHeight + markerGap
+  ) {
+    const progress = (markerY - height * 0.58) / (height * 0.42);
+    const scaledWidth = markerWidth * (0.5 + progress);
+    const scaledHeight = markerHeight * (0.6 + progress);
+
+    context.fillRect(
+      width * 0.5 - scaledWidth * 0.5,
+      markerY,
+      scaledWidth,
+      scaledHeight,
+    );
+  }
 
   context.fillStyle = "#ff426d";
   context.fillRect(width * 0.455, height * 0.76, width * 0.09, height * 0.1);
@@ -58,4 +98,22 @@ function render() {
   syncUi();
 }
 
+function loop(currentTime) {
+  const rawDeltaTime = (currentTime - lastFrameTime) / 1000;
+  const deltaTime = Math.min(rawDeltaTime || 0, MAX_DELTA_TIME);
+
+  lastFrameTime = currentTime;
+  update(deltaTime);
+  render();
+
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && game.state === "menu") {
+    startGame();
+  }
+});
+
 render();
+requestAnimationFrame(loop);

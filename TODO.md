@@ -10,11 +10,11 @@
 - [x] Grundlayout mit Spielbereich und HUD aufbauen
 
 ## 2. Rendering-Grundsystem
-- [ ] Canvas für das Spiel einbauen
-- [ ] Render-Loop mit `requestAnimationFrame()` erstellen
-- [ ] Spiel-Update und Render-Schritt trennen
-- [ ] Bildschirmgröße und Skalierung festlegen
-- [ ] Delta-Time oder feste Tickrate definieren
+- [x] Canvas für das Spiel einbauen
+- [x] Render-Loop mit `requestAnimationFrame()` erstellen
+- [x] Spiel-Update und Render-Schritt trennen
+- [x] Bildschirmgröße und Skalierung festlegen
+- [x] Delta-Time oder feste Tickrate definieren
 
 ## 3. Straßen-System
 - [ ] Streckensegmente als Datenstruktur anlegen
