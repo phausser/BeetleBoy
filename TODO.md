@@ -17,14 +17,14 @@
 - [x] Delta-Time oder feste Tickrate definieren
 
 ## 3. Straßen-System
-- [ ] Streckensegmente als Datenstruktur anlegen
-- [ ] Perspektivische 3D-Straße als Pseudo-3D rendern
-- [ ] Gerade Streckenabschnitte darstellen
-- [ ] Linkskurven hinzufügen
-- [ ] Rechtskurven hinzufügen
-- [ ] Kleine Hügel und Steigungen hinzufügen
-- [ ] Straßenränder und Mittelmarkierung zeichnen
-- [ ] Hintergrund mit Parallax-Effekt vorbereiten
+- [x] Streckensegmente als Datenstruktur anlegen
+- [x] Perspektivische 3D-Straße als Pseudo-3D rendern
+- [x] Gerade Streckenabschnitte darstellen
+- [x] Linkskurven hinzufügen
+- [x] Rechtskurven hinzufügen
+- [x] Kleine Hügel und Steigungen hinzufügen
+- [x] Straßenränder und Mittelmarkierung zeichnen
+- [x] Hintergrund mit Parallax-Effekt vorbereiten
 
 ## 4. Fahrzeug
 - [ ] Fahrzeug-Sprite einbinden
