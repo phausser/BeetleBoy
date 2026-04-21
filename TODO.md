@@ -1,13 +1,13 @@
 # TODO – Fun Autoracer
 
 ## 1. Projektgrundlage
-- [ ] Projektordner anlegen
-- [ ] `index.html` erstellen
-- [ ] `styles.css` erstellen
-- [ ] `main.js` erstellen
-- [ ] Ordner `assets/images/` anlegen
-- [ ] Ordner `assets/audio/` optional anlegen
-- [ ] Grundlayout mit Spielbereich und HUD aufbauen
+- [x] Projektordner anlegen
+- [x] `index.html` erstellen
+- [x] `css/style.css` erstellen
+- [x] `js/main.js` erstellen
+- [x] Ordner `assets/images/` anlegen
+- [x] Ordner `assets/audio/` optional anlegen
+- [x] Grundlayout mit Spielbereich und HUD aufbauen
 
 ## 2. Rendering-Grundsystem
 - [ ] Canvas für das Spiel einbauen
