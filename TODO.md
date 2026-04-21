@@ -27,12 +27,12 @@
 - [x] Hintergrund mit Parallax-Effekt vorbereiten
 
 ## 4. Fahrzeug
-- [ ] Fahrzeug-Sprite einbinden
-- [ ] Fahrzeug mittig auf der Straße starten
-- [ ] Links-/Rechtssteuerung per Tastatur umsetzen
-- [ ] Begrenzung der Fahrzeugposition definieren
-- [ ] Leichte Lenk-Animation oder Neigung ergänzen
-- [ ] Kollisionsbereich für das Fahrzeug festlegen
+- [x] Fahrzeug-Sprite einbinden
+- [x] Fahrzeug mittig auf der Straße starten
+- [x] Links-/Rechtssteuerung per Tastatur umsetzen
+- [x] Begrenzung der Fahrzeugposition definieren
+- [x] Leichte Lenk-Animation oder Neigung ergänzen
+- [x] Kollisionsbereich für das Fahrzeug festlegen
 
 ## 5. Fahrgefühl
 - [ ] Grundgeschwindigkeit definieren
