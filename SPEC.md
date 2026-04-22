@@ -89,6 +89,7 @@ Aktuelle Stilentscheidung:
 - Himmel im Canvas hellblau bis sehr hellblau
 - Berge als zwei graue Parallax-Ebenen aus gleichseitigen Dreiecken
 - Vordere Berge dunkler und größer als hintere Berge
+- Berge sollen nicht wie ein permanent laufendes Band scrollen. Sie bewegen sich nur sehr langsam per Parallax und richten sich zusätzlich seitlich nach der aktuellen Fahrtrichtung/Kurvenrichtung aus.
 - HUD und Starttext ohne Rahmen und ohne Hintergrund
 
 Assets:
@@ -283,6 +284,7 @@ Aktueller Stand:
 - `game.speed` bewegt `roadPosition` pro Frame.
 - Offroad reduziert die effektive Geschwindigkeit leicht.
 - Kurven werden über die aktuelle Segmentkurve auf das Fahrzeug übertragen.
+- Aktuelle Werte: `game.baseSpeed = 5000`, `SEGMENT_LENGTH = 150`, `DRAW_DISTANCE = 450`.
 
 ---
 
@@ -300,7 +302,11 @@ Empfohlene Zeichenreihenfolge pro Frame:
 Aktuelle Rendering-Regeln:
 - Die Straße wird als Segment-Trapeze von fern nach nah gezeichnet.
 - Die nahe Straßenkante wird bis unter den unteren Canvas-Rand projiziert, damit bei Gefällen kein Hintergrund durchscheint.
-- Die Mittelmarkierung nutzt eine stabile Welt-/Segmentphase statt den sichtbaren Render-Index, damit sie nicht springt.
+- Road-Rendering erfolgt in getrennten Zeichenpässen: Grasbänder, Seitenstreifen, Fahrbahnflächen, Mittelmarkierung.
+- Durch die getrennten Zeichenpässe darf kein Gras zwischen Fahrbahnsegmenten durchblitzen.
+- Segmentkanten werden beim leichten vertikalen Overlap entlang der tatsächlichen Kantenlinie extrapoliert, damit Fahrbahn- und Seitenstreifenränder glatt bleiben.
+- Die Mittelmarkierung ist weiß und läuft synchron mit dem Segment-/Streifenmuster.
+- Die Mittelmarkierung nutzt keine eigene unabhängige Dash-Phase mehr.
 
 ## 7.2 Rendering-Anforderungen
 - Flüssige Darstellung mit `requestAnimationFrame`
@@ -430,6 +436,11 @@ Das Spiel soll sofort Spaß machen und nicht frustrierend schwer sein.
 - Saubere Modultrennung
 - Verständliche Variablennamen
 - Streckendefinition getrennt von Renderlogik
+- Code soll bewusst sehr verständlich geschrieben sein.
+- Variablen und Funktionen müssen auf einen Blick aussagen, wofür sie stehen.
+- Keine kryptischen Kurzvariablen, wenn ein sprechender Name möglich ist.
+- Bevorzugte Namensform: `roadPosition`, `visibleSegments`, `segmentPercent`, `roadHalfWidth`, `farDirectionOffset`, `nearDirectionOffset`, `collisionRadius`.
+- Kleine Hilfsfunktionen sind erwünscht, wenn sie Rendering- oder Bewegungslogik lesbarer machen.
 
 ### Erweiterbarkeit
 Das Projekt soll leicht ausbaubar sein für:
@@ -455,6 +466,15 @@ Das Projekt soll leicht ausbaubar sein für:
 }
 ```
 
+Aktuelle Road-Konstanten:
+
+```js
+{
+  SEGMENT_LENGTH: 150,
+  DRAW_DISTANCE: 450
+}
+```
+
 ## 15.2 Player
 
 ```js
@@ -466,6 +486,16 @@ Das Projekt soll leicht ausbaubar sein für:
   width: 92,
   height: 58,
   collisionRadius: 0.13
+}
+```
+
+Aktuelle Fahrgefühl-Konstanten:
+
+```js
+{
+  baseSpeed: 5000,
+  offroadSpeedFactor: 0.82,
+  curveForce: 0.34
 }
 ```
 

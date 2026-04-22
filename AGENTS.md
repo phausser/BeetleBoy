@@ -55,9 +55,12 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Seite schwarz, Spielflaeche/Canvas helles Himmelblau.
 - HUD: weisse Score-Schrift oben links, ohne Rahmen und Hintergrund.
 - Starttext: `Press Enter to Start`, weiss, ohne Rahmen/Hintergrund, blinkend.
-- Hintergrund: hellblauer Himmel, Sonne, zwei graue Parallax-Bergebenen aus gleichseitigen Dreiecken; vorne dunkler und groesser als hinten.
+- Hintergrund: hellblauer Himmel, Sonne, zwei graue Bergebenen aus gleichseitigen Dreiecken; vorne dunkler und groesser als hinten.
+- Berge duerfen nur sehr langsam parallaxen und sollen sich vor allem an der Fahrtrichtung/Kurvenrichtung orientieren. Sie duerfen nicht wie ein permanent laufendes Band wirken.
 - Strasse muss immer bis unter den unteren Canvas-Rand gezeichnet werden, damit bei Gefaellen kein Hintergrund durchblinkt.
-- Mittelmarkierung muss an der Streckenposition haengen, nicht am sichtbaren Render-Index, damit sie sauber scrollt.
+- Road-Rendering nutzt getrennte Zeichenpaesse: erst Gras, dann Seitenstreifen, dann Fahrbahn, dann Mittelmarkierung. So darf kein Gras zwischen Segmenten durchblitzen.
+- Segmentkanten werden beim vertikalen Overlap entlang der Kante extrapoliert, damit Fahrbahn- und Seitenstreifenraender glatt bleiben.
+- Mittelmarkierung ist weiss und laeuft synchron mit dem restlichen Segment-/Streifenmuster.
 
 ## Kernregeln
 
@@ -69,6 +72,16 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Platzhaltergrafiken sind fuer den MVP okay, solange Auto und Fahnen klar erkennbar sind.
 - Fahrgefuehl: Grundgeschwindigkeit im Game-State halten, Strecke per `roadPosition` bewegen, Kurven duerfen das Auto leicht seitlich druecken.
 - Offroad vor Game Over erst als Effekt behandeln: leichter Speed-Drop, mehr Reibung, dunkleres/wackelndes Auto.
+- Aktuelle Road-Werte: `SEGMENT_LENGTH = 150`, `DRAW_DISTANCE = 450`, `game.baseSpeed = 5000`.
+
+## Code-Verstaendlichkeit
+
+- Code muss auf den ersten Blick verstaendlich sein. Variablen- und Funktionsnamen muessen klar aussagen, wofuer sie stehen.
+- Keine kryptischen Abkuerzungen wie `p`, `d`, `r`, `tmp`, wenn ein sprechender Name moeglich ist.
+- Namen wie `roadPosition`, `visibleSegments`, `segmentPercent`, `roadHalfWidth`, `farDirectionOffset`, `nearDirectionOffset`, `collisionRadius` sind der gewuenschte Stil.
+- Hilfsfunktionen verwenden, wenn dadurch Rendering- oder Bewegungslogik lesbarer wird.
+- Kommentare nur dort setzen, wo die Absicht sonst nicht sofort klar ist; besser zuerst Namen und Struktur verbessern.
+- Keine clevere Kurzschreibweise, wenn eine explizite, gut lesbare Variante einfacher zu pruefen ist.
 
 ## Arbeitsweise
 
