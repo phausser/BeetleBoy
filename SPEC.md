@@ -89,11 +89,13 @@ Aktuelle Stilentscheidung:
 - Himmel im Canvas hellblau bis sehr hellblau
 - Berge als zwei graue Parallax-Ebenen aus gleichseitigen Dreiecken
 - Vordere Berge dunkler und größer als hintere Berge
-- Berge sollen nicht wie ein permanent laufendes Band scrollen. Sie bewegen sich nur sehr langsam per Parallax und richten sich zusätzlich seitlich nach der aktuellen Fahrtrichtung/Kurvenrichtung aus.
+- Berge sollen nicht wie ein permanent laufendes Band scrollen. Sie bewegen sich nur sehr langsam per Parallax und richten sich zusätzlich seitlich nach der vorderen Fahrtrichtung/Kurvenrichtung aus.
+- Die Parallax-Geschwindigkeit der Berge skaliert mit der Kurvenstärke. Die hintere, hellere Bergreihe bewegt sich deutlich langsamer als die vordere, dunklere Bergreihe.
 - HUD und Starttext ohne Rahmen und ohne Hintergrund
 
 Assets:
-- Auto-Sprite
+- Aktuell: Auto als klare Canvas-Platzhaltergrafik
+- Später optional: Auto-Sprite
 - Fahnen-Sprite
 - Hintergrund (z. B. Himmel, Berge, Sonne)
 - Straßendetails optional (Randmarkierungen, Gras, Schilder)
@@ -307,6 +309,7 @@ Aktuelle Rendering-Regeln:
 - Segmentkanten werden beim leichten vertikalen Overlap entlang der tatsächlichen Kantenlinie extrapoliert, damit Fahrbahn- und Seitenstreifenränder glatt bleiben.
 - Die Mittelmarkierung ist weiß und läuft synchron mit dem Segment-/Streifenmuster.
 - Die Mittelmarkierung nutzt keine eigene unabhängige Dash-Phase mehr.
+- Die Straßen-Span-Berechnung ist in klar benannte Helfer getrennt: Straßenfläche, Seitenstreifen und Mittelmarkierung werden separat aufgebaut und danach in getrennten Zeichenpässen gerendert.
 
 ## 7.2 Rendering-Anforderungen
 - Flüssige Darstellung mit `requestAnimationFrame`
@@ -375,7 +378,7 @@ Der MVP soll **klein, schnell umsetzbar und spielbar** sein.
 - Pseudo-3D-Straße
 - Linke und rechte Kurven
 - Kleine Hügel/Steigungen
-- 2D-Auto-Sprite
+- 2D-Auto als klare Canvas-Platzhaltergrafik; echter Sprite kann später ergänzt werden
 - Steuerung links/rechts
 - Fahnen zum Einsammeln
 - Punktesystem

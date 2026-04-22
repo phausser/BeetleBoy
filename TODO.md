@@ -27,7 +27,7 @@
 - [x] Hintergrund mit Parallax-Effekt vorbereiten
 
 ## 4. Fahrzeug
-- [x] Fahrzeug-Sprite einbinden
+- [x] Fahrzeug als klare Canvas-Platzhaltergrafik rendern
 - [x] Fahrzeug mittig auf der Straße starten
 - [x] Links-/Rechtssteuerung per Tastatur umsetzen
 - [x] Begrenzung der Fahrzeugposition definieren
@@ -50,8 +50,8 @@
 - [ ] Punkte beim Einsammeln erhöhen
 
 ## 7. HUD und Spielstatus
-- [ ] Punkteanzeige einbauen
-- [ ] Startzustand definieren
+- [x] Punkteanzeige einbauen
+- [x] Startzustand definieren
 - [ ] Spiel läuft / pausiert / game over Zustände vorbereiten
 - [ ] Debug-Anzeige optional ergänzen
 - [ ] Kurze Sammel- oder Trefferanzeige einblenden
@@ -65,7 +65,7 @@
 
 ## 9. Grafik und Stil
 - [ ] Farbpalette im Arcade-Stil festlegen
-- [ ] Hintergrundgrafiken für Himmel, Berge oder Horizont ergänzen
+- [x] Hintergrund mit Himmel, Sonne und grauen Parallax-Bergen ergänzen
 - [ ] Fahrbahn, Randzonen und Gras visuell unterscheiden
 - [ ] Menü- oder Startscreen optional gestalten
 - [ ] UI im Stil klassischer Arcade-Racer halten

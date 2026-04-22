@@ -87,6 +87,97 @@ function interpolateEdgeX(farX, nearX, farY, nearY, targetY) {
   return farX + (nearX - farX) * ((targetY - farY) / height);
 }
 
+function interpolateSpanEdge(far, near, edgeName, targetY) {
+  return interpolateEdgeX(
+    far[edgeName],
+    near[edgeName],
+    far.y,
+    near.y,
+    targetY,
+  );
+}
+
+function createEdgeQuad(
+  farLeftX,
+  farRightX,
+  nearRightX,
+  nearLeftX,
+  farY,
+  nearY,
+) {
+  return [
+    { x: farLeftX, y: farY },
+    { x: farRightX, y: farY },
+    { x: nearRightX, y: nearY },
+    { x: nearLeftX, y: nearY },
+  ];
+}
+
+function createRoadSurfacePoints(far, near, farY, nearY) {
+  const farLeftRoadX = interpolateSpanEdge(far, near, "leftRoad", farY);
+  const farRightRoadX = interpolateSpanEdge(far, near, "rightRoad", farY);
+  const nearLeftRoadX = interpolateSpanEdge(far, near, "leftRoad", nearY);
+  const nearRightRoadX = interpolateSpanEdge(far, near, "rightRoad", nearY);
+
+  return createEdgeQuad(
+    farLeftRoadX,
+    farRightRoadX,
+    nearRightRoadX,
+    nearLeftRoadX,
+    farY,
+    nearY,
+  );
+}
+
+function createRumbleStripPoints(far, near, farY, nearY) {
+  const farLeftRumbleX = interpolateSpanEdge(far, near, "leftRumble", farY);
+  const farRightRumbleX = interpolateSpanEdge(far, near, "rightRumble", farY);
+  const nearLeftRumbleX = interpolateSpanEdge(far, near, "leftRumble", nearY);
+  const nearRightRumbleX = interpolateSpanEdge(far, near, "rightRumble", nearY);
+
+  return createEdgeQuad(
+    farLeftRumbleX,
+    farRightRumbleX,
+    nearRightRumbleX,
+    nearLeftRumbleX,
+    farY,
+    nearY,
+  );
+}
+
+function createLaneStripePoints(far, near) {
+  const farLeftLaneX = far.centerX - far.laneWidth;
+  const farRightLaneX = far.centerX + far.laneWidth;
+  const nearLeftLaneX = near.centerX - near.laneWidth;
+  const nearRightLaneX = near.centerX + near.laneWidth;
+
+  return createEdgeQuad(
+    farLeftLaneX,
+    farRightLaneX,
+    nearRightLaneX,
+    nearLeftLaneX,
+    far.y,
+    near.y,
+  );
+}
+
+function createRoadSpan(far, near) {
+  const isLightSegment = near.color === 0;
+  const farY = far.y - 1.2;
+  const nearY = near.y + 1.2;
+
+  return {
+    farY,
+    nearY,
+    grassColor: !isLightSegment ? COLORS.grassLight : COLORS.grassDark,
+    rumbleColor: !isLightSegment ? COLORS.rumbleLight : COLORS.rumbleDark,
+    roadColor: !isLightSegment ? COLORS.roadLight : COLORS.roadDark,
+    rumblePoints: createRumbleStripPoints(far, near, farY, nearY),
+    roadPoints: createRoadSurfacePoints(far, near, farY, nearY),
+    lanePoints: !isLightSegment ? createLaneStripePoints(far, near) : null,
+  };
+}
+
 function getRoadDirection(visibleSegments) {
   let totalCurve = 0;
   let totalWeight = 0;
@@ -194,127 +285,7 @@ function drawRoad(context, canvas, visibleSegments) {
   const spans = [];
 
   for (let index = projected.length - 1; index > 0; index -= 1) {
-    const far = projected[index];
-    const near = projected[index - 1];
-    const isLight = near.color === 0;
-    const farY = far.y - 1.2;
-    const nearY = near.y + 1.2;
-    const farLeftRumble = interpolateEdgeX(
-      far.leftRumble,
-      near.leftRumble,
-      far.y,
-      near.y,
-      farY,
-    );
-    const farRightRumble = interpolateEdgeX(
-      far.rightRumble,
-      near.rightRumble,
-      far.y,
-      near.y,
-      farY,
-    );
-    const nearLeftRumble = interpolateEdgeX(
-      far.leftRumble,
-      near.leftRumble,
-      far.y,
-      near.y,
-      nearY,
-    );
-    const nearRightRumble = interpolateEdgeX(
-      far.rightRumble,
-      near.rightRumble,
-      far.y,
-      near.y,
-      nearY,
-    );
-    const farLeftRoad = interpolateEdgeX(
-      far.leftRoad,
-      near.leftRoad,
-      far.y,
-      near.y,
-      farY,
-    );
-    const farRightRoad = interpolateEdgeX(
-      far.rightRoad,
-      near.rightRoad,
-      far.y,
-      near.y,
-      farY,
-    );
-    const nearLeftRoad = interpolateEdgeX(
-      far.leftRoad,
-      near.leftRoad,
-      far.y,
-      near.y,
-      nearY,
-    );
-    const nearRightRoad = interpolateEdgeX(
-      far.rightRoad,
-      near.rightRoad,
-      far.y,
-      near.y,
-      nearY,
-    );
-    const span = {
-      farY,
-      nearY,
-      grassColor: !isLight ? COLORS.grassLight : COLORS.grassDark,
-      rumbleColor: !isLight ? COLORS.rumbleLight : COLORS.rumbleDark,
-      roadColor: !isLight ? COLORS.roadLight : COLORS.roadDark,
-      rumblePoints: [
-        { x: farLeftRumble, y: farY },
-        { x: farRightRumble, y: farY },
-        { x: nearRightRumble, y: nearY },
-        { x: nearLeftRumble, y: nearY },
-      ],
-      roadPoints: [
-        { x: farLeftRoad, y: farY },
-        { x: farRightRoad, y: farY },
-        { x: nearRightRoad, y: nearY },
-        { x: nearLeftRoad, y: nearY },
-      ],
-      lanePoints: null,
-    };
-
-    if (!isLight) {
-      const farLeftLane = interpolateEdgeX(
-        far.centerX - far.laneWidth,
-        near.centerX - near.laneWidth,
-        far.y,
-        near.y,
-        far.y,
-      );
-      const farRightLane = interpolateEdgeX(
-        far.centerX + far.laneWidth,
-        near.centerX + near.laneWidth,
-        far.y,
-        near.y,
-        far.y,
-      );
-      const nearLeftLane = interpolateEdgeX(
-        far.centerX - far.laneWidth,
-        near.centerX - near.laneWidth,
-        far.y,
-        near.y,
-        near.y,
-      );
-      const nearRightLane = interpolateEdgeX(
-        far.centerX + far.laneWidth,
-        near.centerX + near.laneWidth,
-        far.y,
-        near.y,
-        near.y,
-      );
-
-      span.lanePoints = [
-        { x: farLeftLane, y: far.y },
-        { x: farRightLane, y: far.y },
-        { x: nearRightLane, y: near.y },
-        { x: nearLeftLane, y: near.y },
-      ];
-    }
-
-    spans.push(span);
+    spans.push(createRoadSpan(projected[index], projected[index - 1]));
   }
 
   for (const span of spans) {

@@ -55,12 +55,13 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Seite schwarz, Spielflaeche/Canvas helles Himmelblau.
 - HUD: weisse Score-Schrift oben links, ohne Rahmen und Hintergrund.
 - Starttext: `Press Enter to Start`, weiss, ohne Rahmen/Hintergrund, blinkend.
-- Hintergrund: hellblauer Himmel, Sonne, zwei graue Bergebenen aus gleichseitigen Dreiecken; vorne dunkler und groesser als hinten.
-- Berge duerfen nur sehr langsam parallaxen und sollen sich vor allem an der Fahrtrichtung/Kurvenrichtung orientieren. Sie duerfen nicht wie ein permanent laufendes Band wirken.
+- Hintergrund: hellblauer Himmel mit sehr hellem Verlauf, Sonne, zwei graue Bergebenen aus gleichseitigen Dreiecken; vorne dunkler und groesser als hinten.
+- Berge duerfen nur sehr langsam parallaxen und sollen sich vor allem an der vorderen Fahrtrichtung/Kurvenrichtung orientieren. Die Parallax-Geschwindigkeit skaliert mit der Kurvenstaerke; hintere Berge bewegen sich deutlich langsamer als vordere Berge. Sie duerfen nicht wie ein permanent laufendes Band wirken.
 - Strasse muss immer bis unter den unteren Canvas-Rand gezeichnet werden, damit bei Gefaellen kein Hintergrund durchblinkt.
 - Road-Rendering nutzt getrennte Zeichenpaesse: erst Gras, dann Seitenstreifen, dann Fahrbahn, dann Mittelmarkierung. So darf kein Gras zwischen Segmenten durchblitzen.
 - Segmentkanten werden beim vertikalen Overlap entlang der Kante extrapoliert, damit Fahrbahn- und Seitenstreifenraender glatt bleiben.
 - Mittelmarkierung ist weiss und laeuft synchron mit dem restlichen Segment-/Streifenmuster.
+- `renderer.js` trennt die Strassen-Span-Berechnung in klar benannte Helfer wie `createRoadSpan`, `createRoadSurfacePoints`, `createRumbleStripPoints` und `createLaneStripePoints`.
 
 ## Kernregeln
 
@@ -70,6 +71,7 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Render-Reihenfolge: Hintergrund, Landschaft, Strasse, Fahnen, Auto, HUD.
 - Strecke, Rendering, Input, Player, Collectibles und UI getrennt halten.
 - Platzhaltergrafiken sind fuer den MVP okay, solange Auto und Fahnen klar erkennbar sind.
+- Das aktuelle Auto ist eine klare Canvas-Platzhaltergrafik; echte Sprites bleiben eine spaetere Ausbauoption.
 - Fahrgefuehl: Grundgeschwindigkeit im Game-State halten, Strecke per `roadPosition` bewegen, Kurven duerfen das Auto leicht seitlich druecken.
 - Offroad vor Game Over erst als Effekt behandeln: leichter Speed-Drop, mehr Reibung, dunkleres/wackelndes Auto.
 - Aktuelle Road-Werte: `SEGMENT_LENGTH = 150`, `DRAW_DISTANCE = 450`, `game.baseSpeed = 5000`.
