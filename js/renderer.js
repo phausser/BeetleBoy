@@ -5,8 +5,8 @@ const COLORS = {
   skyBottom: "#dcf7ff",
   grassLight: "#43a65d",
   grassDark: "#398f50",
-  mountainFar: "#c8ced4",
-  mountainNear: "#8f98a2",
+  mountainFar: "#999999",
+  mountainNear: "#666666",
   roadLight: "#6c6c6c",
   roadDark: "#666666",
   rumbleLight: "#fff4d8",
@@ -16,11 +16,11 @@ const COLORS = {
   windshield: "#ffffff",
 };
 
-const BACKGROUND_DIRECTION_LOOKAHEAD = 100;
-const MOUNTAIN_FAR_SIZE = 0.068;
-const MOUNTAIN_NEAR_SIZE = 0.165;
-const MOUNTAIN_FAR_PARALLAX = 0.009;
-const MOUNTAIN_NEAR_PARALLAX = 0.036;
+const BACKGROUND_DIRECTION_LOOKAHEAD = 28;
+const MOUNTAIN_FAR_PARALLAX = 0.0014;
+const MOUNTAIN_NEAR_PARALLAX = 0.0048;
+const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
+const MOUNTAIN_NEAR_SIDE_RATIOS = [0.126, 0.108, 0.145, 0.119, 0.156];
 
 function drawPolygon(context, points, color) {
   context.fillStyle = color;
@@ -50,19 +50,30 @@ function drawEquilateralMountain(context, centerX, baseY, sideLength, color) {
   );
 }
 
-function drawMountainLayer(context, offset, horizon, width, sideLength, color) {
-  const spacing = sideLength;
-  const startX = offset - sideLength;
-  const count = Math.ceil(width / spacing) + 5;
+function drawMountainLayer(
+  context,
+  offset,
+  baseY,
+  width,
+  sideRatios,
+  color,
+) {
+  const sideLengths = sideRatios.map((sideRatio) => sideRatio * width);
+  const tileWidth = sideLengths.reduce((sum, sideLength) => sum + sideLength, 0);
+  const wrappedOffset = ((offset % tileWidth) + tileWidth) % tileWidth;
+  let mountainX = -wrappedOffset - tileWidth;
 
-  for (let index = 0; index < count; index += 1) {
-    drawEquilateralMountain(
-      context,
-      startX + index * spacing,
-      horizon,
-      sideLength,
-      color,
-    );
+  while (mountainX < width + tileWidth) {
+    for (const sideLength of sideLengths) {
+      drawEquilateralMountain(
+        context,
+        mountainX + sideLength * 0.5,
+        baseY,
+        sideLength,
+        color,
+      );
+      mountainX += sideLength;
+    }
   }
 }
 
@@ -86,7 +97,7 @@ function getRoadDirection(visibleSegments) {
     }
 
     const progress = item.step / BACKGROUND_DIRECTION_LOOKAHEAD;
-    const weight = (1 - progress) ** 2;
+    const weight = (1 - progress) ** 4;
 
     totalCurve += item.segment.curve * weight;
     totalWeight += weight;
@@ -99,11 +110,14 @@ function drawBackground(context, canvas, visibleSegments, roadPosition) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
   const roadDirection = getRoadDirection(visibleSegments);
-  const farParallax = -(roadPosition * MOUNTAIN_FAR_PARALLAX) % width;
-  const nearParallax = -(roadPosition * MOUNTAIN_NEAR_PARALLAX) % width;
-  const farDirectionOffset = -roadDirection * width * 0.03;
-  const nearDirectionOffset = -roadDirection * width * 0.11;
-  const farBaseY = horizon - height * 0.045;
+  const curveStrength = Math.min(Math.abs(roadDirection), 1);
+  const parallaxSpeedScale = 0.08 + curveStrength * 0.65;
+  const farParallax = -roadPosition * MOUNTAIN_FAR_PARALLAX * parallaxSpeedScale;
+  const nearParallax =
+    -roadPosition * MOUNTAIN_NEAR_PARALLAX * parallaxSpeedScale;
+  const farDirectionOffset = -roadDirection * width * 0.035;
+  const nearDirectionOffset = -roadDirection * width * 0.09;
+  const farBaseY = horizon - height * 0.02;
   const nearBaseY = horizon + height * 0.06;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
@@ -117,24 +131,22 @@ function drawBackground(context, canvas, visibleSegments, roadPosition) {
   context.arc(width * 0.82, height * 0.19, height * 0.075, 0, Math.PI * 2);
   context.fill();
 
-  for (let repeat = -1; repeat <= 1; repeat += 1) {
-    drawMountainLayer(
-      context,
-      farParallax + farDirectionOffset + repeat * width,
-      farBaseY,
-      width,
-      width * MOUNTAIN_FAR_SIZE,
-      COLORS.mountainFar,
-    );
-    drawMountainLayer(
-      context,
-      nearParallax + nearDirectionOffset + repeat * width + width * 0.03,
-      nearBaseY,
-      width,
-      width * MOUNTAIN_NEAR_SIZE,
-      COLORS.mountainNear,
-    );
-  }
+  drawMountainLayer(
+    context,
+    farParallax + farDirectionOffset,
+    farBaseY,
+    width,
+    MOUNTAIN_FAR_SIDE_RATIOS,
+    COLORS.mountainFar,
+  );
+  drawMountainLayer(
+    context,
+    nearParallax + nearDirectionOffset,
+    nearBaseY,
+    width,
+    MOUNTAIN_NEAR_SIDE_RATIOS,
+    COLORS.mountainNear,
+  );
 
   context.fillStyle = COLORS.grassLight;
   context.fillRect(0, horizon, width, height - horizon);
