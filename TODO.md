@@ -42,12 +42,12 @@
 - [x] Offroad-Effekt außerhalb der Fahrbahn überlegen
 
 ## 6. Sammelobjekte
-- [ ] Fahnen-Sprite erstellen oder einbinden
-- [ ] Fahnen auf Streckensegmenten platzieren
-- [ ] Fahnen perspektivisch mit der Straße rendern
-- [ ] Einsammeln per Kollisionserkennung umsetzen
-- [ ] Nach Einsammeln Fahne entfernen oder deaktivieren
-- [ ] Punkte beim Einsammeln erhöhen
+- [x] Fahnen-Sprite erstellen oder einbinden
+- [x] Fahnen auf Streckensegmenten platzieren
+- [x] Fahnen perspektivisch mit der Straße rendern
+- [x] Einsammeln per Kollisionserkennung umsetzen
+- [x] Nach Einsammeln Fahne entfernen oder deaktivieren
+- [x] Punkte beim Einsammeln erhöhen
 
 ## 7. HUD und Spielstatus
 - [x] Punkteanzeige einbauen
@@ -88,8 +88,8 @@
 - [ ] Straße wirkt räumlich und scrollt flüssig
 - [ ] Kurven und kleine Höhenänderungen sind sichtbar
 - [ ] Fahrzeug lässt sich nach links und rechts steuern
-- [ ] Fahnen können eingesammelt werden
-- [ ] Punkte werden korrekt gezählt
+- [x] Fahnen können eingesammelt werden
+- [x] Punkte werden korrekt gezählt
 - [ ] Spiel läuft stabil im Browser
 
 ## 13. Nice-to-have danach

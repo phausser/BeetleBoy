@@ -1,4 +1,8 @@
-import { getVisibleSegments } from "./road.js";
+import {
+  SEGMENT_LENGTH,
+  getVisibleSegments,
+  normalizeRoadPosition,
+} from "./road.js";
 
 const COLORS = {
   skyTop: "#b9eaff",
@@ -12,11 +16,16 @@ const COLORS = {
   rumbleLight: "#fff4d8",
   rumbleDark: "#e34b5f",
   lane: "#ffffff",
+  flagPole: "#f4f4f4",
+  flagRed: "#ff315b",
+  flagYellow: "#ffe15a",
   car: "#ff426d",
   windshield: "#ffffff",
 };
 
 const BACKGROUND_DIRECTION_LOOKAHEAD = 28;
+const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
+const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH * 2;
 const MOUNTAIN_FAR_PARALLAX = 0.0014;
 const MOUNTAIN_NEAR_PARALLAX = 0.0048;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
@@ -280,8 +289,7 @@ function projectRoad(visibleSegments, canvas) {
   return projected;
 }
 
-function drawRoad(context, canvas, visibleSegments) {
-  const projected = projectRoad(visibleSegments, canvas);
+function drawRoad(context, canvas, projected) {
   const spans = [];
 
   for (let index = projected.length - 1; index > 0; index -= 1) {
@@ -310,6 +318,119 @@ function drawRoad(context, canvas, visibleSegments) {
     if (span.lanePoints) {
       drawPolygon(context, span.lanePoints, COLORS.lane);
     }
+  }
+}
+
+function interpolateProjectedRoad(near, far, progress) {
+  const roadHalfWidthNear = (near.rightRoad - near.leftRoad) * 0.5;
+  const roadHalfWidthFar = (far.rightRoad - far.leftRoad) * 0.5;
+
+  return {
+    centerX: near.centerX + (far.centerX - near.centerX) * progress,
+    y: near.y + (far.y - near.y) * progress,
+    roadHalfWidth:
+      roadHalfWidthNear + (roadHalfWidthFar - roadHalfWidthNear) * progress,
+  };
+}
+
+function getCollectibleProjection(flag, projected, roadPosition, canvas) {
+  const distanceAhead = normalizeRoadPosition(flag.worldPosition - roadPosition);
+
+  if (
+    distanceAhead < COLLECTIBLE_NEAR_CLIP_DISTANCE ||
+    distanceAhead > COLLECTIBLE_DRAW_DISTANCE
+  ) {
+    return null;
+  }
+
+  const projectedStep = distanceAhead / SEGMENT_LENGTH;
+  const nearIndex = Math.floor(projectedStep);
+  const farIndex = nearIndex + 1;
+
+  if (nearIndex < 0 || farIndex >= projected.length) {
+    return null;
+  }
+
+  const progress = projectedStep - nearIndex;
+  const roadProjection = interpolateProjectedRoad(
+    projected[nearIndex],
+    projected[farIndex],
+    progress,
+  );
+  const perspective = roadProjection.roadHalfWidth / (canvas.width * 0.52);
+
+  return {
+    x: roadProjection.centerX + flag.roadX * roadProjection.roadHalfWidth,
+    y: roadProjection.y,
+    scale: perspective,
+  };
+}
+
+function drawFlag(context, flagProjection) {
+  const poleHeight = 92 * flagProjection.scale;
+  const poleWidth = Math.max(1.4, 5 * flagProjection.scale);
+  const flagWidth = 48 * flagProjection.scale;
+  const flagHeight = 31 * flagProjection.scale;
+  const baseX = flagProjection.x;
+  const baseY = flagProjection.y;
+  const topY = baseY - poleHeight;
+
+  context.fillStyle = COLORS.flagPole;
+  context.fillRect(
+    baseX - poleWidth * 0.5,
+    topY,
+    poleWidth,
+    poleHeight,
+  );
+
+  drawPolygon(
+    context,
+    [
+      { x: baseX + poleWidth * 0.5, y: topY },
+      { x: baseX + poleWidth * 0.5 + flagWidth, y: topY + flagHeight * 0.24 },
+      { x: baseX + poleWidth * 0.5, y: topY + flagHeight },
+    ],
+    COLORS.flagRed,
+  );
+
+  drawPolygon(
+    context,
+    [
+      { x: baseX + poleWidth * 0.5, y: topY + flagHeight * 0.42 },
+      {
+        x: baseX + poleWidth * 0.5 + flagWidth * 0.54,
+        y: topY + flagHeight * 0.5,
+      },
+      { x: baseX + poleWidth * 0.5, y: topY + flagHeight * 0.66 },
+    ],
+    COLORS.flagYellow,
+  );
+}
+
+function drawCollectibles(context, canvas, projected, collectibles, roadPosition) {
+  const visibleFlags = [];
+
+  for (const flag of collectibles) {
+    if (flag.collected) {
+      continue;
+    }
+
+    const flagProjection = getCollectibleProjection(
+      flag,
+      projected,
+      roadPosition,
+      canvas,
+    );
+
+    if (flagProjection) {
+      visibleFlags.push(flagProjection);
+    }
+  }
+
+  visibleFlags.sort((first, second) => first.y - second.y);
+
+  for (const flagProjection of visibleFlags) {
+    drawFlag(context, flagProjection);
   }
 }
 
@@ -359,9 +480,17 @@ function drawPlayer(context, canvas, player, elapsedTime) {
 
 export function renderScene(context, canvas, game) {
   const visibleSegments = getVisibleSegments(game.roadPosition);
+  const projected = projectRoad(visibleSegments, canvas);
 
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground(context, canvas, visibleSegments, game.roadPosition);
-  drawRoad(context, canvas, visibleSegments);
+  drawRoad(context, canvas, projected);
+  drawCollectibles(
+    context,
+    canvas,
+    projected,
+    game.collectibles,
+    game.roadPosition,
+  );
   drawPlayer(context, canvas, game.player, game.elapsedTime);
 }

@@ -1,4 +1,9 @@
 import { createInput } from "./input.js";
+import {
+  collectFlags,
+  createCollectibles,
+  resetCollectibles,
+} from "./collectibles.js";
 import { createPlayer, resetPlayer, updatePlayer } from "./player.js";
 import { TRACK_LENGTH, getRoadCurveAt } from "./road.js";
 import { renderScene } from "./renderer.js";
@@ -21,6 +26,7 @@ const game = {
   baseSpeed: 5000,
   speed: 5000,
   player: createPlayer(),
+  collectibles: createCollectibles(),
 };
 
 const MAX_DELTA_TIME = 0.05;
@@ -37,6 +43,7 @@ function startGame() {
   game.elapsedTime = 0;
   game.speed = game.baseSpeed;
   resetPlayer(game.player);
+  resetCollectibles(game.collectibles);
   game.state = "playing";
 }
 
@@ -55,6 +62,7 @@ function update(deltaTime) {
     deltaTime,
     getRoadCurveAt(game.roadPosition),
   );
+  game.score += collectFlags(game.collectibles, game.player, game.roadPosition);
 }
 
 function syncUi() {
