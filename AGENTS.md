@@ -76,10 +76,15 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 
 ## Code-Verstaendlichkeit
 
-- Code muss auf den ersten Blick verstaendlich sein. Variablen- und Funktionsnamen muessen klar aussagen, wofuer sie stehen.
+Oberstes Ziel: Code muss auf den ersten Blick verstaendlich sein — durch Struktur und Naming, nicht durch Kommentare.
+
+- Variablen- und Funktionsnamen muessen klar aussagen, wofuer sie stehen.
 - Keine kryptischen Abkuerzungen wie `p`, `d`, `r`, `tmp`, wenn ein sprechender Name moeglich ist.
 - Namen wie `roadPosition`, `visibleSegments`, `segmentPercent`, `roadHalfWidth`, `farDirectionOffset`, `nearDirectionOffset`, `collisionRadius` sind der gewuenschte Stil.
+- Konstanten in `SCREAMING_SNAKE_CASE` benennen, damit sofort klar ist, dass es feste Werte sind (z.B. `SEGMENT_LENGTH`, `DRAW_DISTANCE`, `CURVE_FORCE`, `PLAYER_MAX_SPEED`).
+- Modul-Verantwortlichkeiten strikt einhalten: `road.js` kennt nur Streckendaten, `renderer.js` zeichnet, `player.js` berechnet Spielerbewegung, `input.js` kapselt Tasteneingaben.
 - Hilfsfunktionen verwenden, wenn dadurch Rendering- oder Bewegungslogik lesbarer wird.
+- Jede Funktion hat genau eine klar umrissene Aufgabe. Bei mehr als ~25 Zeilen pruefen, ob sie aufgeteilt werden soll.
 - Kommentare nur dort setzen, wo die Absicht sonst nicht sofort klar ist; besser zuerst Namen und Struktur verbessern.
 - Keine clevere Kurzschreibweise, wenn eine explizite, gut lesbare Variante einfacher zu pruefen ist.
 

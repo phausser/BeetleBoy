@@ -433,14 +433,16 @@ Das Spiel soll sofort Spaß machen und nicht frustrierend schwer sein.
 - Ziel 60 FPS auf normalem Desktop-Browser
 
 ### Wartbarkeit
-- Saubere Modultrennung
-- Verständliche Variablennamen
-- Streckendefinition getrennt von Renderlogik
-- Code soll bewusst sehr verständlich geschrieben sein.
+- Saubere Modultrennung: `road.js` kennt nur Streckendaten, `renderer.js` zeichnet, `player.js` berechnet Bewegung.
+- Streckendefinition getrennt von Renderlogik.
+- Code muss auf den ersten Blick verständlich sein — durch Struktur und Naming, nicht durch Kommentare.
 - Variablen und Funktionen müssen auf einen Blick aussagen, wofür sie stehen.
-- Keine kryptischen Kurzvariablen, wenn ein sprechender Name möglich ist.
+- Keine kryptischen Kurzvariablen wie `p`, `d`, `r`, `tmp`, wenn ein sprechender Name möglich ist.
 - Bevorzugte Namensform: `roadPosition`, `visibleSegments`, `segmentPercent`, `roadHalfWidth`, `farDirectionOffset`, `nearDirectionOffset`, `collisionRadius`.
+- Konstanten in `SCREAMING_SNAKE_CASE`, damit sofort klar ist, dass es feste Werte sind (z. B. `SEGMENT_LENGTH`, `DRAW_DISTANCE`, `CURVE_FORCE`, `PLAYER_MAX_SPEED`).
 - Kleine Hilfsfunktionen sind erwünscht, wenn sie Rendering- oder Bewegungslogik lesbarer machen.
+- Jede Funktion hat genau eine klar umrissene Aufgabe. Bei mehr als ~25 Zeilen prüfen, ob sie aufgeteilt werden sollte.
+- Keine clevere Kurzschreibweise, wenn eine explizite, gut lesbare Variante einfacher zu prüfen ist.
 
 ### Erweiterbarkeit
 Das Projekt soll leicht ausbaubar sein für:
@@ -489,13 +491,18 @@ Aktuelle Road-Konstanten:
 }
 ```
 
-Aktuelle Fahrgefühl-Konstanten:
+Aktuelle Bewegungskonstanten (aus `player.js` und `main.js`):
 
 ```js
 {
-  baseSpeed: 5000,
-  offroadSpeedFactor: 0.82,
-  curveForce: 0.34
+  baseSpeed: 5000,          // Vorwärtsgeschwindigkeit (main.js)
+  offroadSpeedFactor: 0.82, // Geschwindigkeitsfaktor außerhalb der Fahrbahn
+  PLAYER_ACCELERATION: 7.2, // Seitliche Beschleunigung pro Sekunde
+  PLAYER_FRICTION: 9.5,     // Reibung bei keiner Eingabe
+  PLAYER_MAX_SPEED: 2.6,    // Maximale Seitengeschwindigkeit
+  PLAYER_LIMIT: 1.18,       // Maximale horizontale Auslenkung (1 = Fahrbahnrand)
+  OFFROAD_FRICTION_BONUS: 5.5, // Zusätzliche Reibung im Offroad-Modus
+  CURVE_FORCE: 0.34         // Seitlicher Druck durch Kurven
 }
 ```
 
