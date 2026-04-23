@@ -30,6 +30,13 @@ const GAMEOVER_OFFROAD_LIMIT = 1.1;
 const GAMEOVER_OFFROAD_DURATION = 0.85;
 const PICKUP_MESSAGE_DURATION = 0.7;
 const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
+const PLAYER_MIN_SPEED = 2800;
+const PLAYER_BASE_SPEED = 5000;
+const PLAYER_MAX_SPEED = 8200;
+const PLAYER_ACCELERATION = 4200;
+const PLAYER_BRAKE_DECELERATION = 6400;
+const PLAYER_COAST_RECENTER = 1800;
+const OFFROAD_SPEED_FACTOR = 0.82;
 const UI_MESSAGE_TEXT = {
   menu: "Press Enter to Start",
   paused: "Paused - Press Escape to Resume",
@@ -41,8 +48,8 @@ const game = {
   state: GAME_STATES.menu,
   roadPosition: 0,
   elapsedTime: 0,
-  baseSpeed: 5000,
-  speed: 5000,
+  baseSpeed: PLAYER_BASE_SPEED,
+  speed: PLAYER_BASE_SPEED,
   offroadTime: 0,
   backgroundShift: 0,
   pickupMessageText: "",
@@ -52,6 +59,22 @@ const game = {
 };
 
 let lastFrameTime = 0;
+
+function clamp(value, minValue, maxValue) {
+  return Math.max(minValue, Math.min(maxValue, value));
+}
+
+function moveToward(value, target, maxDelta) {
+  if (value < target) {
+    return Math.min(value + maxDelta, target);
+  }
+
+  if (value > target) {
+    return Math.max(value - maxDelta, target);
+  }
+
+  return value;
+}
 
 function formatScore(score) {
   return String(score).padStart(6, "0");
@@ -93,7 +116,24 @@ function update(deltaTime) {
   }
 
   game.elapsedTime += deltaTime;
-  game.speed = game.player.isOffroad ? game.baseSpeed * 0.82 : game.baseSpeed;
+
+  if (input.up && !input.down) {
+    game.speed += PLAYER_ACCELERATION * deltaTime;
+  } else if (input.down && !input.up) {
+    game.speed -= PLAYER_BRAKE_DECELERATION * deltaTime;
+  } else {
+    game.speed = moveToward(
+      game.speed,
+      game.baseSpeed,
+      PLAYER_COAST_RECENTER * deltaTime,
+    );
+  }
+
+  const maxAllowedSpeed = game.player.isOffroad
+    ? PLAYER_MAX_SPEED * OFFROAD_SPEED_FACTOR
+    : PLAYER_MAX_SPEED;
+  game.speed = clamp(game.speed, PLAYER_MIN_SPEED, maxAllowedSpeed);
+
   game.roadPosition =
     (game.roadPosition + game.speed * deltaTime) % TRACK_LENGTH;
   const roadCurve = getRoadCurveAt(game.roadPosition);

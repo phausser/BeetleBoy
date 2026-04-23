@@ -37,7 +37,7 @@
 ## 5. Fahrgefühl
 - [x] Grundgeschwindigkeit definieren
 - [x] Vorwärtsbewegung der Strecke umsetzen
-- [ ] Optional Beschleunigen und Bremsen ergänzen
+- [x] Optional Beschleunigen und Bremsen ergänzen
 - [x] Kurvengefühl durch seitliche Verschiebung simulieren
 - [x] Offroad-Effekt außerhalb der Fahrbahn überlegen
 

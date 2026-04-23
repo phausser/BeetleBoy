@@ -61,18 +61,18 @@ function makeRoad() {
   }
 
   function buildTestTrack() {
-    addStraight(24);
-    addCurve(18, 10, 18, 0.38, 0);
-    addRollingHill(24, 2.4);
-    addStraight(16);
-    addCurve(16, 12, 16, -0.56, 0.7);
-    addRollingHill(22, -2.2);
-    addStraight(12);
-    addCurve(20, 14, 20, 0.74, 0);
+    addStraight(20);
+    addCurve(30, 24, 30, 1.1, 0);
+    addRollingHill(24, 2.3);
     addStraight(14);
-    addCurve(14, 10, 14, -0.34, -0.8);
-    addRollingHill(20, 2);
-    addStraight(28);
+    addCurve(34, 26, 34, -1.85, 0.6);
+    addStraight(10);
+    addCurve(32, 24, 32, 1.72, 0);
+    addRollingHill(20, -2.1);
+    addStraight(12);
+    addCurve(28, 20, 28, -1.28, -0.7);
+    addRollingHill(18, 1.8);
+    addStraight(22);
   }
 
   buildTestTrack();

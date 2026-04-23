@@ -23,13 +23,39 @@ const COLORS = {
   windshield: "#ffffff",
 };
 
-const BACKGROUND_DIRECTION_LOOKAHEAD = 28;
+const BACKGROUND_DIRECTION_LOOKAHEAD = 20;
 const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
-const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH * 2;
+const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
-const MOUNTAIN_NEAR_PARALLAX = 0.0027;
+const MOUNTAIN_NEAR_PARALLAX = 0.0008;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
+const DISTANCE_SHADE_MIN = 0.50;
+
+function clamp(value, minValue, maxValue) {
+  return Math.max(minValue, Math.min(maxValue, value));
+}
+
+function shadeHexColor(hexColor, shadeFactor) {
+  const normalizedShade = clamp(shadeFactor, 0, 1);
+  const red = parseInt(hexColor.slice(1, 3), 16);
+  const green = parseInt(hexColor.slice(3, 5), 16);
+  const blue = parseInt(hexColor.slice(5, 7), 16);
+  const shadedRed = Math.round(red * normalizedShade);
+  const shadedGreen = Math.round(green * normalizedShade);
+  const shadedBlue = Math.round(blue * normalizedShade);
+
+  return `rgb(${shadedRed}, ${shadedGreen}, ${shadedBlue})`;
+}
+
+function getDistanceShadeFactor(y, topY, bottomY) {
+  if (bottomY - topY < 0.001) {
+    return 1;
+  }
+
+  const progressToViewer = clamp((y - topY) / (bottomY - topY), 0, 1);
+  return DISTANCE_SHADE_MIN + (1 - DISTANCE_SHADE_MIN) * progressToViewer;
+}
 
 function drawPolygon(context, points, color) {
   context.fillStyle = color;
@@ -181,6 +207,7 @@ function createRoadSpan(far, near) {
     grassColor: !isLightSegment ? COLORS.grassLight : COLORS.grassDark,
     rumbleColor: !isLightSegment ? COLORS.rumbleLight : COLORS.rumbleDark,
     roadColor: !isLightSegment ? COLORS.roadLight : COLORS.roadDark,
+    laneColor: COLORS.lane,
     rumblePoints: createRumbleStripPoints(far, near, farY, nearY),
     roadPoints: createRoadSurfacePoints(far, near, farY, nearY),
     lanePoints: !isLightSegment ? createLaneStripePoints(far, near) : null,
@@ -208,12 +235,12 @@ function getRoadDirection(visibleSegments) {
 
 function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const { width, height } = canvas;
-  const horizon = height * 0.44;
+  const horizon = height * 0.45;
   const roadDirection = getRoadDirection(visibleSegments);
   const farParallax = -backgroundShift * MOUNTAIN_FAR_PARALLAX;
   const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
   const farDirectionOffset = -roadDirection * width * 0.043;
-  const nearDirectionOffset = -roadDirection * width * 0.108;
+  const nearDirectionOffset = -roadDirection * width * 0.058;
   const mountainBaseY = horizon + height * 0.06;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
@@ -239,7 +266,8 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
     COLORS.mountainNear,
   );
 
-  context.fillStyle = COLORS.grassLight;
+  const horizonGrassColor = shadeHexColor(COLORS.grassDark, DISTANCE_SHADE_MIN);
+  context.fillStyle = horizonGrassColor;
   context.fillRect(0, horizon, width, height - horizon);
 }
 
@@ -256,7 +284,7 @@ function projectRoad(visibleSegments, canvas) {
     const perspective = 1 / (1 + item.depth * 0.105);
     const roadHalfWidth = width * 0.52 * perspective;
     const rumbleWidth = width * 0.075 * perspective;
-    const laneWidth = width * 0.012 * perspective;
+    const laneWidth = width * 0.024 * perspective;
     const projectedY =
       horizon + roadArea * perspective - item.segment.elevation * perspective;
     const y = item.step === 0 ? Math.max(projectedY, screenBottom) : projectedY;
@@ -282,13 +310,35 @@ function projectRoad(visibleSegments, canvas) {
 
 function drawRoad(context, canvas, projected) {
   const spans = [];
+  let topSpanY = Number.POSITIVE_INFINITY;
+  let bottomSpanY = Number.NEGATIVE_INFINITY;
 
   for (let index = projected.length - 1; index > 0; index -= 1) {
-    spans.push(createRoadSpan(projected[index], projected[index - 1]));
+    const span = createRoadSpan(projected[index], projected[index - 1]);
+    topSpanY = Math.min(topSpanY, span.farY);
+    bottomSpanY = Math.max(bottomSpanY, span.nearY);
+    spans.push(span);
   }
 
   for (const span of spans) {
-    context.fillStyle = span.grassColor;
+    const centerY = (span.farY + span.nearY) * 0.5;
+    const distanceShadeFactor = getDistanceShadeFactor(
+      centerY,
+      topSpanY,
+      bottomSpanY,
+    );
+
+    span.shadedGrassColor = shadeHexColor(span.grassColor, distanceShadeFactor);
+    span.shadedRumbleColor = shadeHexColor(
+      span.rumbleColor,
+      distanceShadeFactor,
+    );
+    span.shadedRoadColor = shadeHexColor(span.roadColor, distanceShadeFactor);
+    span.shadedLaneColor = shadeHexColor(span.laneColor, distanceShadeFactor);
+  }
+
+  for (const span of spans) {
+    context.fillStyle = span.shadedGrassColor;
     context.fillRect(
       0,
       span.farY,
@@ -298,16 +348,16 @@ function drawRoad(context, canvas, projected) {
   }
 
   for (const span of spans) {
-    drawPolygon(context, span.rumblePoints, span.rumbleColor);
+    drawPolygon(context, span.rumblePoints, span.shadedRumbleColor);
   }
 
   for (const span of spans) {
-    drawPolygon(context, span.roadPoints, span.roadColor);
+    drawPolygon(context, span.roadPoints, span.shadedRoadColor);
   }
 
   for (const span of spans) {
     if (span.lanePoints) {
-      drawPolygon(context, span.lanePoints, COLORS.lane);
+      drawPolygon(context, span.lanePoints, span.shadedLaneColor);
     }
   }
 }
