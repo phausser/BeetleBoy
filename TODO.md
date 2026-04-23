@@ -52,9 +52,9 @@
 ## 7. HUD und Spielstatus
 - [x] Punkteanzeige einbauen
 - [x] Startzustand definieren
-- [ ] Spiel läuft / pausiert / game over Zustände vorbereiten
+- [x] Spiel läuft / pausiert / game over Zustände vorbereiten
 - [ ] Debug-Anzeige optional ergänzen
-- [ ] Kurze Sammel- oder Trefferanzeige einblenden
+- [x] Kurze Sammel- oder Trefferanzeige einblenden
 
 ## 8. Strecke und Spielinhalt
 - [ ] Erste Teststrecke definieren

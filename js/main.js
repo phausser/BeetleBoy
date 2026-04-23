@@ -11,25 +11,43 @@ import { renderScene } from "./renderer.js";
 const canvas = document.querySelector("#game-canvas");
 const scoreElement = document.querySelector("#score");
 const messageElement = document.querySelector("#game-message");
+const pickupMessageElement = document.querySelector("#pickup-message");
 const context = canvas?.getContext("2d");
 const input = createInput();
 
-if (!canvas || !context || !scoreElement || !messageElement) {
+if (!canvas || !context || !scoreElement || !messageElement || !pickupMessageElement) {
   throw new Error("Flag Rush Racer could not find its required DOM elements.");
 }
 
+const MAX_DELTA_TIME = 0.05;
+const GAME_STATES = {
+  menu: "menu",
+  playing: "playing",
+  paused: "paused",
+  gameover: "gameover",
+};
+const GAMEOVER_OFFROAD_LIMIT = 1.1;
+const GAMEOVER_OFFROAD_DURATION = 0.85;
+const PICKUP_MESSAGE_DURATION = 0.7;
+const UI_MESSAGE_TEXT = {
+  menu: "Press Enter to Start",
+  paused: "Paused - Press Escape to Resume",
+  gameover: "Game Over - Press Enter to Restart",
+};
+
 const game = {
   score: 0,
-  state: "menu",
+  state: GAME_STATES.menu,
   roadPosition: 0,
   elapsedTime: 0,
   baseSpeed: 5000,
   speed: 5000,
+  offroadTime: 0,
+  pickupMessageText: "",
+  pickupMessageTime: 0,
   player: createPlayer(),
   collectibles: createCollectibles(),
 };
-
-const MAX_DELTA_TIME = 0.05;
 
 let lastFrameTime = 0;
 
@@ -42,13 +60,32 @@ function startGame() {
   game.roadPosition = 0;
   game.elapsedTime = 0;
   game.speed = game.baseSpeed;
+  game.offroadTime = 0;
+  game.pickupMessageText = "";
+  game.pickupMessageTime = 0;
   resetPlayer(game.player);
   resetCollectibles(game.collectibles);
-  game.state = "playing";
+  game.state = GAME_STATES.playing;
+}
+
+function endGame() {
+  game.speed = 0;
+  game.state = GAME_STATES.gameover;
+}
+
+function togglePause() {
+  if (game.state === GAME_STATES.playing) {
+    game.state = GAME_STATES.paused;
+    return;
+  }
+
+  if (game.state === GAME_STATES.paused) {
+    game.state = GAME_STATES.playing;
+  }
 }
 
 function update(deltaTime) {
-  if (game.state !== "playing") {
+  if (game.state !== GAME_STATES.playing) {
     return;
   }
 
@@ -62,12 +99,42 @@ function update(deltaTime) {
     deltaTime,
     getRoadCurveAt(game.roadPosition),
   );
-  game.score += collectFlags(game.collectibles, game.player, game.roadPosition);
+
+  if (Math.abs(game.player.x) > GAMEOVER_OFFROAD_LIMIT) {
+    game.offroadTime += deltaTime;
+  } else {
+    game.offroadTime = 0;
+  }
+
+  if (game.offroadTime >= GAMEOVER_OFFROAD_DURATION) {
+    endGame();
+    return;
+  }
+
+  const collectedPoints = collectFlags(
+    game.collectibles,
+    game.player,
+    game.roadPosition,
+  );
+
+  if (collectedPoints > 0) {
+    game.score += collectedPoints;
+    game.pickupMessageText = `+${collectedPoints}`;
+    game.pickupMessageTime = PICKUP_MESSAGE_DURATION;
+  }
+
+  if (game.pickupMessageTime > 0) {
+    game.pickupMessageTime = Math.max(0, game.pickupMessageTime - deltaTime);
+  }
 }
 
 function syncUi() {
   scoreElement.textContent = formatScore(game.score);
-  messageElement.hidden = game.state === "playing";
+  messageElement.hidden = game.state === GAME_STATES.playing;
+  messageElement.textContent = UI_MESSAGE_TEXT[game.state] ?? "";
+  pickupMessageElement.hidden =
+    game.state !== GAME_STATES.playing || game.pickupMessageTime <= 0;
+  pickupMessageElement.textContent = game.pickupMessageText;
 }
 
 function render() {
@@ -87,7 +154,15 @@ function loop(currentTime) {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && game.state === "menu") {
+  if (event.key === "Escape") {
+    togglePause();
+    return;
+  }
+
+  if (
+    event.key === "Enter" &&
+    (game.state === GAME_STATES.menu || game.state === GAME_STATES.gameover)
+  ) {
     startGame();
   }
 });
