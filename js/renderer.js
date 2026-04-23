@@ -5,17 +5,17 @@ import {
 } from "./road.js";
 
 const COLORS = {
-  skyTop: "#b9eaff",
-  skyBottom: "#dcf7ff",
-  grassLight: "#43a65d",
-  grassDark: "#398f50",
+  skyTop: "#46b8ff",
+  skyBottom: "#8fd8ff",
+  grassLight: "#24b84b",
+  grassDark: "#1d9a3f",
   mountainFar: "#999999",
-  mountainNear: "#666666",
-  roadLight: "#6c6c6c",
-  roadDark: "#666666",
-  rumbleLight: "#fff4d8",
-  rumbleDark: "#e34b5f",
-  lane: "#ffffff",
+  mountainNear: "#7c7c7c",
+  roadLight: "#7c7e81",
+  roadDark: "#727477",
+  rumbleLight: "#8c9094",
+  rumbleDark: "#82868a",
+  lane: "#c7cacf",
   flagPole: "#f4f4f4",
   flagRed: "#ff315b",
   flagYellow: "#ffe15a",
@@ -29,7 +29,7 @@ const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH * 2;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
 const MOUNTAIN_NEAR_PARALLAX = 0.0027;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
-const MOUNTAIN_NEAR_SIDE_RATIOS = [0.126, 0.108, 0.145, 0.119, 0.156];
+const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 
 function drawPolygon(context, points, color) {
   context.fillStyle = color;
@@ -214,8 +214,7 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
   const farDirectionOffset = -roadDirection * width * 0.043;
   const nearDirectionOffset = -roadDirection * width * 0.108;
-  const farBaseY = horizon - height * 0.02;
-  const nearBaseY = horizon + height * 0.06;
+  const mountainBaseY = horizon + height * 0.06;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
   sky.addColorStop(0, COLORS.skyTop);
@@ -223,15 +222,10 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   context.fillStyle = sky;
   context.fillRect(0, 0, width, horizon);
 
-  context.fillStyle = "#ffd64d";
-  context.beginPath();
-  context.arc(width * 0.82, height * 0.19, height * 0.075, 0, Math.PI * 2);
-  context.fill();
-
   drawMountainLayer(
     context,
     farParallax + farDirectionOffset,
-    farBaseY,
+    mountainBaseY,
     width,
     MOUNTAIN_FAR_SIDE_RATIOS,
     COLORS.mountainFar,
@@ -239,7 +233,7 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   drawMountainLayer(
     context,
     nearParallax + nearDirectionOffset,
-    nearBaseY,
+    mountainBaseY,
     width,
     MOUNTAIN_NEAR_SIDE_RATIOS,
     COLORS.mountainNear,
