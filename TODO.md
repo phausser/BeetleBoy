@@ -57,10 +57,10 @@
 - [x] Kurze Sammel- oder Trefferanzeige einblenden
 
 ## 8. Strecke und Spielinhalt
-- [ ] Erste Teststrecke definieren
-- [ ] Mischung aus Geraden, Kurven und Hügeln bauen
+- [x] Erste Teststrecke definieren
+- [x] Mischung aus Geraden, Kurven und Hügeln bauen
 - [ ] Fahnen sinnvoll über die Strecke verteilen
-- [ ] Schwierigkeit für Kurven abstimmen
+- [x] Schwierigkeit für Kurven abstimmen
 - [ ] Wiederholbare Runde oder Endlosmodus festlegen
 
 ## 9. Grafik und Stil

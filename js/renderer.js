@@ -26,8 +26,8 @@ const COLORS = {
 const BACKGROUND_DIRECTION_LOOKAHEAD = 28;
 const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
 const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH * 2;
-const MOUNTAIN_FAR_PARALLAX = 0.0014;
-const MOUNTAIN_NEAR_PARALLAX = 0.0048;
+const MOUNTAIN_FAR_PARALLAX = 0.0008;
+const MOUNTAIN_NEAR_PARALLAX = 0.0027;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.126, 0.108, 0.145, 0.119, 0.156];
 
@@ -206,17 +206,14 @@ function getRoadDirection(visibleSegments) {
   return totalWeight > 0 ? totalCurve / totalWeight : 0;
 }
 
-function drawBackground(context, canvas, visibleSegments, roadPosition) {
+function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
   const roadDirection = getRoadDirection(visibleSegments);
-  const curveStrength = Math.min(Math.abs(roadDirection), 1);
-  const parallaxSpeedScale = 0.08 + curveStrength * 0.65;
-  const farParallax = -roadPosition * MOUNTAIN_FAR_PARALLAX * parallaxSpeedScale;
-  const nearParallax =
-    -roadPosition * MOUNTAIN_NEAR_PARALLAX * parallaxSpeedScale;
-  const farDirectionOffset = -roadDirection * width * 0.035;
-  const nearDirectionOffset = -roadDirection * width * 0.09;
+  const farParallax = -backgroundShift * MOUNTAIN_FAR_PARALLAX;
+  const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
+  const farDirectionOffset = -roadDirection * width * 0.043;
+  const nearDirectionOffset = -roadDirection * width * 0.108;
   const farBaseY = horizon - height * 0.02;
   const nearBaseY = horizon + height * 0.06;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
@@ -483,7 +480,7 @@ export function renderScene(context, canvas, game) {
   const projected = projectRoad(visibleSegments, canvas);
 
   context.clearRect(0, 0, canvas.width, canvas.height);
-  drawBackground(context, canvas, visibleSegments, game.roadPosition);
+  drawBackground(context, canvas, visibleSegments, game.backgroundShift);
   drawRoad(context, canvas, projected);
   drawCollectibles(
     context,

@@ -29,6 +29,7 @@ const GAME_STATES = {
 const GAMEOVER_OFFROAD_LIMIT = 1.1;
 const GAMEOVER_OFFROAD_DURATION = 0.85;
 const PICKUP_MESSAGE_DURATION = 0.7;
+const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
 const UI_MESSAGE_TEXT = {
   menu: "Press Enter to Start",
   paused: "Paused - Press Escape to Resume",
@@ -43,6 +44,7 @@ const game = {
   baseSpeed: 5000,
   speed: 5000,
   offroadTime: 0,
+  backgroundShift: 0,
   pickupMessageText: "",
   pickupMessageTime: 0,
   player: createPlayer(),
@@ -61,6 +63,7 @@ function startGame() {
   game.elapsedTime = 0;
   game.speed = game.baseSpeed;
   game.offroadTime = 0;
+  game.backgroundShift = 0;
   game.pickupMessageText = "";
   game.pickupMessageTime = 0;
   resetPlayer(game.player);
@@ -93,11 +96,14 @@ function update(deltaTime) {
   game.speed = game.player.isOffroad ? game.baseSpeed * 0.82 : game.baseSpeed;
   game.roadPosition =
     (game.roadPosition + game.speed * deltaTime) % TRACK_LENGTH;
+  const roadCurve = getRoadCurveAt(game.roadPosition);
+  game.backgroundShift +=
+    roadCurve * game.speed * deltaTime * BACKGROUND_CURVE_SHIFT_FACTOR;
   updatePlayer(
     game.player,
     input,
     deltaTime,
-    getRoadCurveAt(game.roadPosition),
+    roadCurve,
   );
 
   if (Math.abs(game.player.x) > GAMEOVER_OFFROAD_LIMIT) {
