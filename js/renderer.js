@@ -6,14 +6,14 @@ import {
 } from "./road.js";
 
 const COLORS = {
-  skyTop: "#46b8ff",
-  skyBottom: "#8fd8ff",
-  grassLight: "#24b84b",
-  grassDark: "#1d9a3f",
-  mountainFar: "#999999",
-  mountainNear: "#7c7c7c",
-  roadLight: "#7c7e81",
-  roadDark: "#727477",
+  skyTop: "#2a90fc",
+  skyBottom: "#7ad0ff",
+  grassLight: "#54c270",
+  grassDark: "#44b260",
+  mountainFar: "#334455",
+  mountainNear: "#223344",
+  roadLight: "#7c7e80",
+  roadDark: "#6c6e70",
   rumbleLight: "#f4f4f4",
   rumbleDark: "#ff315b",
   lane: "#c7cacf",
@@ -31,7 +31,9 @@ const MOUNTAIN_FAR_PARALLAX = 0.0008;
 const MOUNTAIN_NEAR_PARALLAX = 0.0008;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
-const DISTANCE_SHADE_MIN = 0.50;
+const BACKGROUND_HORIZON_RATIO = 0.50;
+const GRASS_DISTANCE_SHADE_MIN = 0.10;
+const ROAD_DISTANCE_SHADE_MIN = 0.10;
 const PLAYER_BASE_Y_RATIO = 0.78;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
@@ -58,13 +60,13 @@ function shadeHexColor(hexColor, shadeFactor) {
   return `rgb(${shadedRed}, ${shadedGreen}, ${shadedBlue})`;
 }
 
-function getDistanceShadeFactor(y, topY, bottomY) {
+function getDistanceShadeFactor(y, topY, bottomY, minShade) {
   if (bottomY - topY < 0.001) {
     return 1;
   }
 
   const progressToViewer = clamp((y - topY) / (bottomY - topY), 0, 1);
-  return DISTANCE_SHADE_MIN + (1 - DISTANCE_SHADE_MIN) * progressToViewer;
+  return minShade + (1 - minShade) * progressToViewer;
 }
 
 function drawPolygon(context, points, color) {
@@ -245,13 +247,13 @@ function getRoadDirection(visibleSegments) {
 
 function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const { width, height } = canvas;
-  const horizon = height * 0.45;
+  const horizon = height * BACKGROUND_HORIZON_RATIO;
   const roadDirection = getRoadDirection(visibleSegments);
   const farParallax = -backgroundShift * MOUNTAIN_FAR_PARALLAX;
   const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
   const farDirectionOffset = -roadDirection * width * 0.043;
   const nearDirectionOffset = -roadDirection * width * 0.058;
-  const mountainBaseY = horizon + height * 0.06;
+  const mountainBaseY = horizon;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
   sky.addColorStop(0, COLORS.skyTop);
@@ -276,7 +278,10 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
     COLORS.mountainNear,
   );
 
-  const horizonGrassColor = shadeHexColor(COLORS.grassDark, DISTANCE_SHADE_MIN);
+  const horizonGrassColor = shadeHexColor(
+    COLORS.grassDark,
+    GRASS_DISTANCE_SHADE_MIN,
+  );
   context.fillStyle = horizonGrassColor;
   context.fillRect(0, horizon, width, height - horizon);
 }
@@ -336,9 +341,17 @@ function drawRoad(context, canvas, projected) {
       centerY,
       topSpanY,
       bottomSpanY,
+      ROAD_DISTANCE_SHADE_MIN,
     );
 
-    span.shadedGrassColor = shadeHexColor(span.grassColor, distanceShadeFactor);
+    const grassShadeFactor = getDistanceShadeFactor(
+      centerY,
+      topSpanY,
+      bottomSpanY,
+      GRASS_DISTANCE_SHADE_MIN,
+    );
+
+    span.shadedGrassColor = shadeHexColor(span.grassColor, grassShadeFactor);
     span.shadedRumbleColor = shadeHexColor(
       span.rumbleColor,
       distanceShadeFactor,

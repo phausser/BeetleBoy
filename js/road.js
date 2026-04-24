@@ -1,5 +1,5 @@
 export const SEGMENT_LENGTH = 150;
-export const DRAW_DISTANCE = 450;
+export const DRAW_DISTANCE = 200;
 
 function smoothStep(progress) {
   return progress * progress * (3 - 2 * progress);
@@ -82,22 +82,22 @@ function makeRoad() {
 
   function buildTestTrack() {
     addStraight(18);
-    addRollingHill(22, 8, 22, 36);
+    addRollingHill(22, 8, 22, 72);
     addCurve(30, 24, 30, 1.1);
-    addRollingHill(20, 8, 22, -30);
+    addRollingHill(20, 8, 22, -60);
     addStraight(10);
-    addRollingHill(14, 6, 14, 18);
+    addRollingHill(14, 6, 14, 36);
     addCurve(34, 26, 34, -1.85);
-    addRollingHill(20, 10, 20, 28);
+    addRollingHill(20, 10, 20, 56);
     addStraight(10);
     addCurve(32, 24, 32, 1.72);
-    addRollingHill(22, 8, 22, -38);
+    addRollingHill(22, 8, 22, -76);
     addStraight(12);
-    addRollingHill(16, 6, 16, 22);
+    addRollingHill(16, 6, 16, 44);
     addCurve(28, 20, 28, -1.28);
-    addRollingHill(20, 8, 20, -26);
+    addRollingHill(20, 8, 20, -52);
     addStraight(8);
-    addRollingHill(18, 8, 18, 24);
+    addRollingHill(18, 8, 18, 48);
     addStraight(22);
   }
 
