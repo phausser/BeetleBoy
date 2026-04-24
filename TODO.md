@@ -61,14 +61,14 @@
 - [x] Mischung aus Geraden, Kurven und Hügeln bauen
 - [ ] Fahnen sinnvoll über die Strecke verteilen
 - [x] Schwierigkeit für Kurven abstimmen
-- [ ] Wiederholbare Runde oder Endlosmodus festlegen
+- [x] Wiederholbare Runde oder Endlosmodus festlegen
 
 ## 9. Grafik und Stil
-- [ ] Farbpalette im Arcade-Stil festlegen
+- [x] Farbpalette im Arcade-Stil festlegen
 - [x] Hintergrund mit Himmel, Sonne und grauen Parallax-Bergen ergänzen
-- [ ] Fahrbahn, Randzonen und Gras visuell unterscheiden
+- [x] Fahrbahn, Randzonen und Gras visuell unterscheiden
 - [ ] Menü- oder Startscreen optional gestalten
-- [ ] UI im Stil klassischer Arcade-Racer halten
+- [x] UI im Stil klassischer Arcade-Racer halten
 
 ## 10. Sound optional
 - [ ] Hintergrundmusik vorbereiten
@@ -85,12 +85,12 @@
 - [ ] Assets komprimieren
 
 ## 12. MVP-Check
-- [ ] Straße wirkt räumlich und scrollt flüssig
-- [ ] Kurven und kleine Höhenänderungen sind sichtbar
-- [ ] Fahrzeug lässt sich nach links und rechts steuern
+- [x] Straße wirkt räumlich und scrollt flüssig
+- [x] Kurven und kleine Höhenänderungen sind sichtbar
+- [x] Fahrzeug lässt sich nach links und rechts steuern
 - [x] Fahnen können eingesammelt werden
 - [x] Punkte werden korrekt gezählt
-- [ ] Spiel läuft stabil im Browser
+- [x] Spiel läuft stabil im Browser
 
 ## 13. Nice-to-have danach
 - [ ] Highscore speichern

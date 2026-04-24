@@ -33,7 +33,7 @@ assets/images/
 assets/audio/
 ```
 
-Aktueller Stand: `main.js`, `road.js`, `renderer.js`, `player.js` und `input.js` sind vorhanden. `game.js`, `collectibles.js` und `ui.js` erst anlegen, wenn deren Verantwortung wirklich gebraucht wird.
+Aktueller Stand: `main.js`, `road.js`, `renderer.js`, `player.js`, `input.js` und `collectibles.js` sind vorhanden. `game.js` und `ui.js` erst anlegen, wenn deren Verantwortung wirklich gebraucht wird.
 
 ## MVP
 
@@ -42,6 +42,7 @@ Der erste spielbare Stand muss enthalten:
 - Canvas-Spiel startet im Browser
 - Pseudo-3D-Strasse scrollt fluessig
 - Gerade, Links-/Rechtskurven und kleine Huegel sind sichtbar
+- Sanfte Steigungen und Gefaelle sind sichtbar; das Auto passt seine Hoehe an die nahe Fahrbahnhoehe an
 - Auto ist links/rechts per Tastatur steuerbar
 - Fahnen erscheinen auf der Strecke und geben beim Einsammeln Punkte
 - HUD zeigt Score
@@ -62,6 +63,8 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Segmentkanten werden beim vertikalen Overlap entlang der Kante extrapoliert, damit Fahrbahn- und Seitenstreifenraender glatt bleiben.
 - Mittelmarkierung ist weiss und laeuft synchron mit dem restlichen Segment-/Streifenmuster.
 - `renderer.js` trennt die Strassen-Span-Berechnung in klar benannte Helfer wie `createRoadSpan`, `createRoadSurfacePoints`, `createRumbleStripPoints` und `createLaneStripePoints`.
+- Die Teststrecke enthaelt mehrere sanfte, aber deutlich sichtbare Steigungen und Gefaelle. Hoehen werden als Zielhoehen pro Abschnitt mit `smoothStep()` interpoliert, nicht als harte Spruenge.
+- Das Auto wird mit `getRoadElevationAt()` vertikal an die aktuelle Fahrbahnhoehe gekoppelt.
 
 ## Kernregeln
 
@@ -71,10 +74,11 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Render-Reihenfolge: Hintergrund, Landschaft, Strasse, Fahnen, Auto, HUD.
 - Strecke, Rendering, Input, Player, Collectibles und UI getrennt halten.
 - Platzhaltergrafiken sind fuer den MVP okay, solange Auto und Fahnen klar erkennbar sind.
-- Das aktuelle Auto ist eine klare Canvas-Platzhaltergrafik; echte Sprites bleiben eine spaetere Ausbauoption.
+- Das aktuelle Auto nutzt `assets/images/buggy.png` als Sprite mit Alpha. Keinen rechteckigen Overlay oder Hintergrund ueber die Sprite-Bounding-Box zeichnen.
 - Fahrgefuehl: Grundgeschwindigkeit im Game-State halten, Strecke per `roadPosition` bewegen, Kurven duerfen das Auto leicht seitlich druecken.
-- Offroad vor Game Over erst als Effekt behandeln: leichter Speed-Drop, mehr Reibung, dunkleres/wackelndes Auto.
+- Offroad vor Game Over erst als Effekt behandeln: leichter Speed-Drop, mehr Reibung und wackelndes Auto. Kein dunkles `fillRect()` ueber dem Auto verwenden.
 - Aktuelle Road-Werte: `SEGMENT_LENGTH = 150`, `DRAW_DISTANCE = 450`, `game.baseSpeed = 5000`.
+- Aktuelle Hoehenrange der Teststrecke liegt grob bei `-38` bis `+36`.
 
 ## Code-Verstaendlichkeit
 
