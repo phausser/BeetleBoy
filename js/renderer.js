@@ -39,7 +39,7 @@ const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
 
-PLAYER_SPRITE.src = "../assets/images/buggy.png";
+PLAYER_SPRITE.src = "assets/images/buggy.png";
 PLAYER_SPRITE.addEventListener("load", () => {
   isPlayerSpriteLoaded = true;
 });
