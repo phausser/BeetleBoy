@@ -6,12 +6,12 @@ import {
 } from "./road.js";
 
 const COLORS = {
-  skyTop: "#2a90fc",
+  skyTop: "#2090ff",
   skyBottom: "#7ad0ff",
   grassLight: "#54c270",
   grassDark: "#44b260",
-  mountainFar: "#334455",
-  mountainNear: "#223344",
+  mountainFar: "#112233",
+  mountainNear: "#001122",
   roadLight: "#7c7e80",
   roadDark: "#6c6e70",
   rumbleLight: "#f4f4f4",
@@ -32,9 +32,9 @@ const MOUNTAIN_NEAR_PARALLAX = 0.0008;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 const BACKGROUND_HORIZON_RATIO = 0.50;
-const GRASS_DISTANCE_SHADE_MIN = 0.10;
-const ROAD_DISTANCE_SHADE_MIN = 0.10;
-const PLAYER_BASE_Y_RATIO = 0.78;
+const GRASS_DISTANCE_SHADE_MIN = 0.15;
+const ROAD_DISTANCE_SHADE_MIN = 0.20;
+const PLAYER_BASE_Y_RATIO = 0.72;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
@@ -251,8 +251,8 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const roadDirection = getRoadDirection(visibleSegments);
   const farParallax = -backgroundShift * MOUNTAIN_FAR_PARALLAX;
   const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
-  const farDirectionOffset = -roadDirection * width * 0.043;
-  const nearDirectionOffset = -roadDirection * width * 0.058;
+  const farDirectionOffset = roadDirection * width * 0.043;
+  const nearDirectionOffset = roadDirection * width * 0.058;
   const mountainBaseY = horizon;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
@@ -504,6 +504,75 @@ function getPlayerRoadY(canvas, roadPosition) {
   return canvas.height * PLAYER_BASE_Y_RATIO - roadElevation * PLAYER_ROAD_HEIGHT_SCALE;
 }
 
+function drawWheelTreadMotion(
+  context,
+  centerX,
+  centerY,
+  radiusX,
+  radiusY,
+  rotation,
+) {
+  const rotationProgress = (rotation / (Math.PI * 2)) % 1;
+
+  context.save();
+  context.translate(centerX, centerY);
+  context.beginPath();
+  context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+  context.clip();
+  context.lineCap = "round";
+  context.strokeStyle = "rgba(255, 255, 255, 0.66)";
+  context.lineWidth = 3.0;
+
+  for (let treadIndex = 0; treadIndex < 6; treadIndex += 1) {
+    const treadProgress = (treadIndex / 6 + rotationProgress) % 1;
+    const treadY = (treadProgress - 0.5) * radiusY * 2.25;
+    const widthFactor = Math.sqrt(
+      Math.max(0, 1 - (treadY / radiusY) * (treadY / radiusY)),
+    );
+    const treadHalfWidth = radiusX * (0.26 + widthFactor * 0.56);
+
+    context.globalAlpha = 0.28 + widthFactor * 0.62;
+    context.beginPath();
+    context.moveTo(-treadHalfWidth, treadY);
+    context.lineTo(treadHalfWidth, treadY);
+    context.stroke();
+  }
+
+  context.restore();
+}
+
+function drawPlayerWheelTreads(
+  context,
+  spriteX,
+  carY,
+  carWidth,
+  carHeight,
+  rotation,
+) {
+  const wheelRadiusX = carWidth * 0.085;
+  const wheelRadiusY = carHeight * 0.22;
+  const wheelY = carY + carHeight * 0.80;
+  const leftWheelX = spriteX + carWidth * 0.095;
+  const rightWheelX = spriteX + carWidth * 0.895;
+
+  drawWheelTreadMotion(
+    context,
+    leftWheelX,
+    wheelY,
+    wheelRadiusX,
+    wheelRadiusY,
+    rotation,
+  );
+  drawWheelTreadMotion(
+    context,
+    rightWheelX,
+    wheelY,
+    wheelRadiusX,
+    wheelRadiusY,
+    rotation,
+  );
+}
+
 function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const { width, height } = canvas;
   const roadCenterX = width * 0.5;
@@ -516,7 +585,7 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
   const spriteX = carX + lean + shake;
   const shadowCenterX = spriteX + carWidth * 0.5;
-  const shadowCenterY = carY + carHeight * 0.99;
+  const shadowCenterY = carY + carHeight * 0.95;
   const shadowCoreRadiusX = carWidth * 0.48;
   const shadowCoreRadiusY = carHeight * 0.15;
   const shadowSoftRadiusX = shadowCoreRadiusX + 25;
@@ -535,7 +604,7 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   context.save();
   context.translate(shadowCenterX, shadowCenterY);
   context.scale(1, shadowCoreRadiusY / shadowCoreRadiusX);
-  context.fillStyle = "rgba(8, 10, 14, 0.68)";
+  context.fillStyle = "rgba(8, 10, 14, 0.5)";
   context.beginPath();
   context.arc(0, 0, shadowCoreRadiusX, 0, Math.PI * 2);
   context.fill();
@@ -543,6 +612,14 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
 
   if (isPlayerSpriteLoaded) {
     context.drawImage(PLAYER_SPRITE, spriteX, carY, carWidth, carHeight);
+    drawPlayerWheelTreads(
+      context,
+      spriteX,
+      carY,
+      carWidth,
+      carHeight,
+      player.wheelRotation,
+    );
 
     return;
   }

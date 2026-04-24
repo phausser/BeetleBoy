@@ -1,14 +1,18 @@
 const STEERING_TURN_RATE = 8.5;
 const STEERING_RETURN_RATE = 11;
-const STEERING_ACCELERATION = 8.8;
-const LATERAL_GRIP = 6.8;
-const LATERAL_ROLLING_DRAG = 1.6;
-const PLAYER_MAX_SPEED = 2.75;
+const STEERING_ACCELERATION = 7.7;
+const LATERAL_GRIP = 5.4;
+const LATERAL_ROLLING_DRAG = 0.18;
+const PLAYER_MAX_SPEED = 2.55;
 const PLAYER_LIMIT = 1.18;
-const CURVE_FORCE = 0.62;
+const CURVE_FORCE = 1.28;
 const OFFROAD_STEERING_FACTOR = 0.44;
 const OFFROAD_GRIP_BONUS = 3.6;
 const LOW_SPEED_STEERING_FACTOR = 0.42;
+const CURVE_STEERING_PENALTY = 0.28;
+const MIN_CURVE_STEERING_AUTHORITY = 0.48;
+const WHEEL_ROTATION_FACTOR = 0.010;
+const FULL_ROTATION = Math.PI * 2;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -31,6 +35,7 @@ export function createPlayer() {
     x: 0,
     speedX: 0,
     steering: 0,
+    wheelRotation: 0,
     isOffroad: false,
     width: 102,
     height: 79,
@@ -42,6 +47,7 @@ export function resetPlayer(player) {
   player.x = 0;
   player.speedX = 0;
   player.steering = 0;
+  player.wheelRotation = 0;
   player.isOffroad = false;
 }
 
@@ -67,11 +73,17 @@ export function updatePlayer(
 
   const steeringAuthority =
     LOW_SPEED_STEERING_FACTOR + speedRatio * (1 - LOW_SPEED_STEERING_FACTOR);
+  const curveDifficulty = clamp(
+    Math.abs(roadCurve) * speedRatio * speedRatio * CURVE_STEERING_PENALTY,
+    0,
+    1 - MIN_CURVE_STEERING_AUTHORITY,
+  );
   const offroadSteeringFactor = player.isOffroad ? OFFROAD_STEERING_FACTOR : 1;
   const steeringAcceleration =
     player.steering *
     STEERING_ACCELERATION *
     steeringAuthority *
+    (1 - curveDifficulty) *
     offroadSteeringFactor;
   const curveAcceleration = -roadCurve * CURVE_FORCE * speedRatio * speedRatio;
   const grip = LATERAL_GRIP + (player.isOffroad ? OFFROAD_GRIP_BONUS : 0);
@@ -86,5 +98,8 @@ export function updatePlayer(
     -PLAYER_LIMIT,
     PLAYER_LIMIT,
   );
+  player.wheelRotation =
+    (player.wheelRotation + forwardSpeed * deltaTime * WHEEL_ROTATION_FACTOR) %
+    FULL_ROTATION;
   player.isOffroad = Math.abs(player.x) > 1;
 }
