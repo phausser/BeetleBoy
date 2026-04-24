@@ -1,9 +1,14 @@
-const PLAYER_ACCELERATION = 7.2;
-const PLAYER_FRICTION = 9.5;
-const PLAYER_MAX_SPEED = 2.6;
+const STEERING_TURN_RATE = 8.5;
+const STEERING_RETURN_RATE = 11;
+const STEERING_ACCELERATION = 8.8;
+const LATERAL_GRIP = 6.8;
+const LATERAL_ROLLING_DRAG = 1.6;
+const PLAYER_MAX_SPEED = 2.75;
 const PLAYER_LIMIT = 1.18;
-const CURVE_FORCE = 0.34;
-const OFFROAD_FRICTION_BONUS = 5.5;
+const CURVE_FORCE = 0.62;
+const OFFROAD_STEERING_FACTOR = 0.44;
+const OFFROAD_GRIP_BONUS = 3.6;
+const LOW_SPEED_STEERING_FACTOR = 0.42;
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -40,22 +45,41 @@ export function resetPlayer(player) {
   player.isOffroad = false;
 }
 
-export function updatePlayer(player, input, deltaTime, roadCurve) {
+export function updatePlayer(
+  player,
+  input,
+  deltaTime,
+  roadCurve,
+  forwardSpeed,
+  baseSpeed,
+) {
   const direction = Number(input.right) - Number(input.left);
-  const friction =
-    PLAYER_FRICTION + (player.isOffroad ? OFFROAD_FRICTION_BONUS : 0);
+  const speedRatio = clamp(forwardSpeed / baseSpeed, 0.35, 1.7);
+  const steeringRate =
+    direction === 0 ? STEERING_RETURN_RATE : STEERING_TURN_RATE;
+  const steeringTarget = direction;
 
-  if (direction !== 0) {
-    player.speedX += direction * PLAYER_ACCELERATION * deltaTime;
-  } else {
-    player.speedX = moveToward(
-      player.speedX,
-      0,
-      friction * deltaTime,
-    );
-  }
+  player.steering = moveToward(
+    player.steering,
+    steeringTarget,
+    steeringRate * deltaTime,
+  );
 
-  player.speedX -= roadCurve * CURVE_FORCE * deltaTime;
+  const steeringAuthority =
+    LOW_SPEED_STEERING_FACTOR + speedRatio * (1 - LOW_SPEED_STEERING_FACTOR);
+  const offroadSteeringFactor = player.isOffroad ? OFFROAD_STEERING_FACTOR : 1;
+  const steeringAcceleration =
+    player.steering *
+    STEERING_ACCELERATION *
+    steeringAuthority *
+    offroadSteeringFactor;
+  const curveAcceleration = -roadCurve * CURVE_FORCE * speedRatio * speedRatio;
+  const grip = LATERAL_GRIP + (player.isOffroad ? OFFROAD_GRIP_BONUS : 0);
+  const rollingDrag = LATERAL_ROLLING_DRAG * speedRatio;
+
+  player.speedX = moveToward(player.speedX, 0, rollingDrag * deltaTime);
+  player.speedX *= Math.max(0, 1 - grip * deltaTime);
+  player.speedX += (steeringAcceleration + curveAcceleration) * deltaTime;
   player.speedX = clamp(player.speedX, -PLAYER_MAX_SPEED, PLAYER_MAX_SPEED);
   player.x = clamp(
     player.x + player.speedX * deltaTime,
@@ -63,5 +87,4 @@ export function updatePlayer(player, input, deltaTime, roadCurve) {
     PLAYER_LIMIT,
   );
   player.isOffroad = Math.abs(player.x) > 1;
-  player.steering = moveToward(player.steering, direction, 10 * deltaTime);
 }

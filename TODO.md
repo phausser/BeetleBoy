@@ -78,7 +78,7 @@
 
 ## 11. Feinschliff
 - [ ] Kollisionen sauber testen
-- [ ] Steuerung feinjustieren
+- [x] Steuerung feinjustieren
 - [ ] Schwierigkeit balancieren
 - [ ] Performance im Browser prüfen
 - [ ] Code aufräumen und kommentieren

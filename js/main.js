@@ -144,6 +144,8 @@ function update(deltaTime) {
     input,
     deltaTime,
     roadCurve,
+    game.speed,
+    game.baseSpeed,
   );
 
   if (Math.abs(game.player.x) > GAMEOVER_OFFROAD_LIMIT) {
