@@ -13,8 +13,8 @@ function makeRoad() {
     count,
     curveFrom,
     curveTo,
-    hillStepFrom = 0,
-    hillStepTo = hillStepFrom,
+    elevationFrom = elevation,
+    elevationTo = elevationFrom,
   ) {
     if (count <= 0) {
       return;
@@ -25,9 +25,8 @@ function makeRoad() {
     for (let index = 0; index < count; index += 1) {
       const progress = smoothStep(index / maxIndex);
       const curve = curveFrom + (curveTo - curveFrom) * progress;
-      const hillStep = hillStepFrom + (hillStepTo - hillStepFrom) * progress;
 
-      elevation += hillStep;
+      elevation = elevationFrom + (elevationTo - elevationFrom) * progress;
       segments.push({
         index: segments.length,
         curve,
@@ -35,6 +34,8 @@ function makeRoad() {
         color: Math.floor(segments.length / 3) % 2,
       });
     }
+
+    elevation = elevationTo;
   }
 
   function getCurrentCurve() {
@@ -45,33 +46,58 @@ function makeRoad() {
     addSection(count, getCurrentCurve(), 0);
   }
 
-  function addCurve(enterCount, holdCount, exitCount, peakCurve, hillStep = 0) {
-    addSection(enterCount, getCurrentCurve(), peakCurve, hillStep, hillStep);
-    addSection(holdCount, peakCurve, peakCurve, hillStep, hillStep);
-    addSection(exitCount, peakCurve, 0, hillStep, hillStep);
+  function addCurve(enterCount, holdCount, exitCount, peakCurve) {
+    addSection(enterCount, getCurrentCurve(), peakCurve);
+    addSection(holdCount, peakCurve, peakCurve);
+    addSection(exitCount, peakCurve, 0);
   }
 
-  function addRollingHill(count, peakHillStep) {
-    const upCount = Math.max(1, Math.floor(count * 0.5));
-    const downCount = Math.max(1, count - upCount);
+  function addRollingHill(enterCount, holdCount, exitCount, elevationDelta) {
     const currentCurve = getCurrentCurve();
+    const startElevation = elevation;
+    const peakElevation = elevation + elevationDelta;
 
-    addSection(upCount, currentCurve, currentCurve, 0, peakHillStep);
-    addSection(downCount, currentCurve, currentCurve, peakHillStep, -peakHillStep);
+    addSection(
+      enterCount,
+      currentCurve,
+      currentCurve,
+      startElevation,
+      peakElevation,
+    );
+    addSection(
+      holdCount,
+      currentCurve,
+      currentCurve,
+      peakElevation,
+      peakElevation,
+    );
+    addSection(
+      exitCount,
+      currentCurve,
+      currentCurve,
+      peakElevation,
+      startElevation,
+    );
   }
 
   function buildTestTrack() {
-    addStraight(20);
-    addCurve(30, 24, 30, 1.1, 0);
-    addRollingHill(24, 2.3);
-    addStraight(14);
-    addCurve(34, 26, 34, -1.85, 0.6);
+    addStraight(18);
+    addRollingHill(22, 8, 22, 36);
+    addCurve(30, 24, 30, 1.1);
+    addRollingHill(20, 8, 22, -30);
     addStraight(10);
-    addCurve(32, 24, 32, 1.72, 0);
-    addRollingHill(20, -2.1);
+    addRollingHill(14, 6, 14, 18);
+    addCurve(34, 26, 34, -1.85);
+    addRollingHill(20, 10, 20, 28);
+    addStraight(10);
+    addCurve(32, 24, 32, 1.72);
+    addRollingHill(22, 8, 22, -38);
     addStraight(12);
-    addCurve(28, 20, 28, -1.28, -0.7);
-    addRollingHill(18, 1.8);
+    addRollingHill(16, 6, 16, 22);
+    addCurve(28, 20, 28, -1.28);
+    addRollingHill(20, 8, 20, -26);
+    addStraight(8);
+    addRollingHill(18, 8, 18, 24);
     addStraight(22);
   }
 
@@ -92,6 +118,18 @@ export function getRoadCurveAt(position) {
   const index = Math.floor(normalizedPosition / SEGMENT_LENGTH);
 
   return roadSegments[index].curve;
+}
+
+export function getRoadElevationAt(position) {
+  const normalizedPosition = normalizeRoadPosition(position);
+  const index = Math.floor(normalizedPosition / SEGMENT_LENGTH);
+  const nextIndex = (index + 1) % roadSegments.length;
+  const segmentPercent =
+    (normalizedPosition % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+  const elevation = roadSegments[index].elevation;
+  const nextElevation = roadSegments[nextIndex].elevation;
+
+  return elevation + (nextElevation - elevation) * segmentPercent;
 }
 
 export function getVisibleSegments(position, drawDistance = DRAW_DISTANCE) {

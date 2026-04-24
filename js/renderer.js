@@ -1,5 +1,6 @@
 import {
   SEGMENT_LENGTH,
+  getRoadElevationAt,
   getVisibleSegments,
   normalizeRoadPosition,
 } from "./road.js";
@@ -13,8 +14,8 @@ const COLORS = {
   mountainNear: "#7c7c7c",
   roadLight: "#7c7e81",
   roadDark: "#727477",
-  rumbleLight: "#8c9094",
-  rumbleDark: "#82868a",
+  rumbleLight: "#f4f4f4",
+  rumbleDark: "#ff315b",
   lane: "#c7cacf",
   flagPole: "#f4f4f4",
   flagRed: "#ff315b",
@@ -31,6 +32,8 @@ const MOUNTAIN_NEAR_PARALLAX = 0.0008;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 const DISTANCE_SHADE_MIN = 0.50;
+const PLAYER_BASE_Y_RATIO = 0.78;
+const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
 
@@ -482,14 +485,20 @@ function drawCollectibles(context, canvas, projected, collectibles, roadPosition
   }
 }
 
-function drawPlayer(context, canvas, player, elapsedTime) {
+function getPlayerRoadY(canvas, roadPosition) {
+  const roadElevation = getRoadElevationAt(roadPosition);
+
+  return canvas.height * PLAYER_BASE_Y_RATIO - roadElevation * PLAYER_ROAD_HEIGHT_SCALE;
+}
+
+function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const { width, height } = canvas;
   const roadCenterX = width * 0.5;
   const roadHalfWidth = width * 0.36;
   const carWidth = player.width;
   const carHeight = player.height;
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
-  const carY = height * 0.78;
+  const carY = getPlayerRoadY(canvas, roadPosition);
   const lean = -player.steering * 8;
   const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
   const spriteX = carX + lean + shake;
@@ -522,11 +531,6 @@ function drawPlayer(context, canvas, player, elapsedTime) {
   if (isPlayerSpriteLoaded) {
     context.drawImage(PLAYER_SPRITE, spriteX, carY, carWidth, carHeight);
 
-    if (player.isOffroad) {
-      context.fillStyle = "rgba(28, 32, 44, 0.18)";
-      context.fillRect(spriteX, carY, carWidth, carHeight);
-    }
-
     return;
   }
 
@@ -556,5 +560,5 @@ export function renderScene(context, canvas, game) {
     game.collectibles,
     game.roadPosition,
   );
-  drawPlayer(context, canvas, game.player, game.elapsedTime);
+  drawPlayer(context, canvas, game.player, game.elapsedTime, game.roadPosition);
 }
