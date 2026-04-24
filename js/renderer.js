@@ -31,6 +31,13 @@ const MOUNTAIN_NEAR_PARALLAX = 0.0008;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 const DISTANCE_SHADE_MIN = 0.50;
+const PLAYER_SPRITE = new Image();
+let isPlayerSpriteLoaded = false;
+
+PLAYER_SPRITE.src = "../assets/images/buggy.png";
+PLAYER_SPRITE.addEventListener("load", () => {
+  isPlayerSpriteLoaded = true;
+});
 
 function clamp(value, minValue, maxValue) {
   return Math.max(minValue, Math.min(maxValue, value));
@@ -483,9 +490,20 @@ function drawPlayer(context, canvas, player, elapsedTime) {
   const carHeight = player.height;
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
   const carY = height * 0.78;
-  const lean = -player.steering * 9;
+  const lean = -player.steering * 8;
   const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
-  const bodyColor = player.isOffroad ? "#d92f5b" : COLORS.car;
+  const spriteX = carX + lean + shake;
+
+  if (isPlayerSpriteLoaded) {
+    context.drawImage(PLAYER_SPRITE, spriteX, carY, carWidth, carHeight);
+
+    if (player.isOffroad) {
+      context.fillStyle = "rgba(28, 32, 44, 0.18)";
+      context.fillRect(spriteX, carY, carWidth, carHeight);
+    }
+
+    return;
+  }
 
   drawPolygon(
     context,
@@ -495,27 +513,7 @@ function drawPlayer(context, canvas, player, elapsedTime) {
       { x: carX + carWidth - 21 - lean + shake, y: carY + 10 },
       { x: carX + 21 - lean + shake, y: carY + 10 },
     ],
-    bodyColor,
-  );
-
-  drawPolygon(
-    context,
-    [
-      { x: carX + 31 - lean * 0.4 + shake, y: carY + 8 },
-      { x: carX + carWidth - 31 - lean * 0.4 + shake, y: carY + 8 },
-      { x: carX + carWidth - 23 + lean * 0.3 + shake, y: carY + 27 },
-      { x: carX + 23 + lean * 0.3 + shake, y: carY + 27 },
-    ],
-    COLORS.windshield,
-  );
-
-  context.fillStyle = "#20242f";
-  context.fillRect(carX + 10 + lean + shake, carY + carHeight - 8, 18, 8);
-  context.fillRect(
-    carX + carWidth - 28 + lean + shake,
-    carY + carHeight - 8,
-    18,
-    8,
+    COLORS.car,
   );
 }
 
