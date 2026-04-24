@@ -493,6 +493,31 @@ function drawPlayer(context, canvas, player, elapsedTime) {
   const lean = -player.steering * 8;
   const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
   const spriteX = carX + lean + shake;
+  const shadowCenterX = spriteX + carWidth * 0.5;
+  const shadowCenterY = carY + carHeight * 0.99;
+  const shadowCoreRadiusX = carWidth * 0.48;
+  const shadowCoreRadiusY = carHeight * 0.15;
+  const shadowSoftRadiusX = shadowCoreRadiusX + 25;
+  const shadowSoftRadiusY = shadowCoreRadiusY + 5;
+
+  context.save();
+  context.translate(shadowCenterX, shadowCenterY);
+  context.scale(1, shadowSoftRadiusY / shadowSoftRadiusX);
+  context.filter = "blur(35px)";
+  context.fillStyle = "rgba(8, 10, 14, 1)";
+  context.beginPath();
+  context.arc(0, 0, shadowSoftRadiusX, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(shadowCenterX, shadowCenterY);
+  context.scale(1, shadowCoreRadiusY / shadowCoreRadiusX);
+  context.fillStyle = "rgba(8, 10, 14, 0.68)";
+  context.beginPath();
+  context.arc(0, 0, shadowCoreRadiusX, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 
   if (isPlayerSpriteLoaded) {
     context.drawImage(PLAYER_SPRITE, spriteX, carY, carWidth, carHeight);
