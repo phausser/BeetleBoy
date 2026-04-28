@@ -10,8 +10,9 @@ const COLORS = {
   skyBottom: "#7ad0ff",
   grassLight: "#54c270",
   grassDark: "#44b260",
-  mountainFar: "#112233",
-  mountainNear: "#001122",
+  distanceBrown: "#cc4400",
+  mountainFar: "#224499",
+  mountainNear: "#113377",
   roadLight: "#7c7e80",
   roadDark: "#6c6e70",
   rumbleLight: "#f4f4f4",
@@ -28,7 +29,7 @@ const BACKGROUND_DIRECTION_LOOKAHEAD = 20;
 const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
 const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
-const MOUNTAIN_NEAR_PARALLAX = 0.0008;
+const MOUNTAIN_NEAR_PARALLAX = 0.0028;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 const BACKGROUND_HORIZON_RATIO = 0.50;
@@ -48,14 +49,37 @@ function clamp(value, minValue, maxValue) {
   return Math.max(minValue, Math.min(maxValue, value));
 }
 
-function shadeHexColor(hexColor, shadeFactor) {
-  const normalizedShade = clamp(shadeFactor, 0, 1);
+function parseHexColor(hexColor) {
   const red = parseInt(hexColor.slice(1, 3), 16);
   const green = parseInt(hexColor.slice(3, 5), 16);
   const blue = parseInt(hexColor.slice(5, 7), 16);
-  const shadedRed = Math.round(red * normalizedShade);
-  const shadedGreen = Math.round(green * normalizedShade);
-  const shadedBlue = Math.round(blue * normalizedShade);
+
+  return { red, green, blue };
+}
+
+function mixColors(baseColor, targetColor, mixFactor) {
+  const normalizedMix = clamp(mixFactor, 0, 1);
+
+  return {
+    red: Math.round(baseColor.red + (targetColor.red - baseColor.red) * normalizedMix),
+    green: Math.round(baseColor.green + (targetColor.green - baseColor.green) * normalizedMix),
+    blue: Math.round(baseColor.blue + (targetColor.blue - baseColor.blue) * normalizedMix),
+  };
+}
+
+function shadeHexColor(hexColor, shadeFactor, tintHexColor = null, tintStrength = 0) {
+  const normalizedShade = clamp(shadeFactor, 0, 1);
+  const baseColor = parseHexColor(hexColor);
+  const tintedColor = tintHexColor
+    ? mixColors(
+      baseColor,
+      parseHexColor(tintHexColor),
+      (1 - normalizedShade) * tintStrength,
+    )
+    : baseColor;
+  const shadedRed = Math.round(tintedColor.red * normalizedShade);
+  const shadedGreen = Math.round(tintedColor.green * normalizedShade);
+  const shadedBlue = Math.round(tintedColor.blue * normalizedShade);
 
   return `rgb(${shadedRed}, ${shadedGreen}, ${shadedBlue})`;
 }
@@ -83,8 +107,8 @@ function drawPolygon(context, points, color) {
 }
 
 function drawEquilateralMountain(context, centerX, baseY, sideLength, color) {
-  const halfSide = sideLength * 0.5;
-  const height = (sideLength * Math.sqrt(3)) / 2;
+  const halfSide = sideLength * 0.8;
+  const height = (sideLength * Math.sqrt(3)) / 4;
 
   drawPolygon(
     context,
@@ -281,6 +305,8 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const horizonGrassColor = shadeHexColor(
     COLORS.grassDark,
     GRASS_DISTANCE_SHADE_MIN,
+    COLORS.distanceBrown,
+    0.24,
   );
   context.fillStyle = horizonGrassColor;
   context.fillRect(0, horizon, width, height - horizon);
@@ -351,13 +377,30 @@ function drawRoad(context, canvas, projected) {
       GRASS_DISTANCE_SHADE_MIN,
     );
 
-    span.shadedGrassColor = shadeHexColor(span.grassColor, grassShadeFactor);
+    span.shadedGrassColor = shadeHexColor(
+      span.grassColor,
+      grassShadeFactor,
+      COLORS.distanceBrown,
+      0.18,
+    );
     span.shadedRumbleColor = shadeHexColor(
       span.rumbleColor,
       distanceShadeFactor,
+      COLORS.distanceBrown,
+      0.22,
     );
-    span.shadedRoadColor = shadeHexColor(span.roadColor, distanceShadeFactor);
-    span.shadedLaneColor = shadeHexColor(span.laneColor, distanceShadeFactor);
+    span.shadedRoadColor = shadeHexColor(
+      span.roadColor,
+      distanceShadeFactor,
+      COLORS.distanceBrown,
+      0.42,
+    );
+    span.shadedLaneColor = shadeHexColor(
+      span.laneColor,
+      distanceShadeFactor,
+      COLORS.distanceBrown,
+      0.58,
+    );
   }
 
   for (const span of spans) {

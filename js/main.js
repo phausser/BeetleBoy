@@ -14,6 +14,7 @@ const messageElement = document.querySelector("#game-message");
 const pickupMessageElement = document.querySelector("#pickup-message");
 const context = canvas?.getContext("2d");
 const input = createInput();
+const backgroundMusic = new Audio("assets/audio/sunbuggy-sprint.mp3");
 
 if (!canvas || !context || !scoreElement || !messageElement || !pickupMessageElement) {
   throw new Error("Flag Rush Racer could not find its required DOM elements.");
@@ -30,6 +31,8 @@ const GAMEOVER_OFFROAD_LIMIT = 1.1;
 const GAMEOVER_OFFROAD_DURATION = 0.85;
 const PICKUP_MESSAGE_DURATION = 0.7;
 const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
+const MUSIC_MIN_PLAYBACK_RATE = 0.78;
+const MUSIC_MAX_PLAYBACK_RATE = 1.32;
 const PLAYER_MIN_SPEED = 2800;
 const PLAYER_BASE_SPEED = 5000;
 const PLAYER_MAX_SPEED = 8200;
@@ -59,6 +62,35 @@ const game = {
 };
 
 let lastFrameTime = 0;
+
+backgroundMusic.loop = true;
+backgroundMusic.preload = "auto";
+backgroundMusic.volume = 0.55;
+
+function syncBackgroundMusicSpeed() {
+  const speedRatio = game.speed / game.baseSpeed;
+  const playbackRate = clamp(
+    1 + (speedRatio - 1) * 0.3,
+    MUSIC_MIN_PLAYBACK_RATE,
+    MUSIC_MAX_PLAYBACK_RATE,
+  );
+  backgroundMusic.playbackRate = playbackRate;
+}
+
+function playBackgroundMusic() {
+  syncBackgroundMusicSpeed();
+  backgroundMusic.play().catch(() => {
+    // Browser autoplay guards can block playback until a direct user gesture.
+  });
+}
+
+function pauseBackgroundMusic(resetPlaybackPosition = false) {
+  backgroundMusic.pause();
+
+  if (resetPlaybackPosition) {
+    backgroundMusic.currentTime = 0;
+  }
+}
 
 function clamp(value, minValue, maxValue) {
   return Math.max(minValue, Math.min(maxValue, value));
@@ -92,21 +124,26 @@ function startGame() {
   resetPlayer(game.player);
   resetCollectibles(game.collectibles);
   game.state = GAME_STATES.playing;
+  pauseBackgroundMusic(true);
+  playBackgroundMusic();
 }
 
 function endGame() {
   game.speed = 0;
   game.state = GAME_STATES.gameover;
+  pauseBackgroundMusic();
 }
 
 function togglePause() {
   if (game.state === GAME_STATES.playing) {
     game.state = GAME_STATES.paused;
+    pauseBackgroundMusic();
     return;
   }
 
   if (game.state === GAME_STATES.paused) {
     game.state = GAME_STATES.playing;
+    playBackgroundMusic();
   }
 }
 
@@ -133,6 +170,7 @@ function update(deltaTime) {
     ? PLAYER_MAX_SPEED * OFFROAD_SPEED_FACTOR
     : PLAYER_MAX_SPEED;
   game.speed = clamp(game.speed, PLAYER_MIN_SPEED, maxAllowedSpeed);
+  syncBackgroundMusicSpeed();
 
   game.roadPosition =
     (game.roadPosition + game.speed * deltaTime) % TRACK_LENGTH;
