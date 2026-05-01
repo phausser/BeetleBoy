@@ -37,8 +37,8 @@ export function createPlayer() {
     steering: 0,
     wheelRotation: 0,
     isOffroad: false,
-    width: 102,
-    height: 79,
+    width: 80,
+    height: 116,
     collisionRadius: 0.13,
   };
 }
