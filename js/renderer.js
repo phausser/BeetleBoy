@@ -42,11 +42,6 @@ const GRASS_DISTANCE_SHADE_MIN = 0.15;
 const ROAD_DISTANCE_SHADE_MIN = 0.20;
 const PLAYER_BASE_Y_RATIO = 0.87;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
-const TREE_SEGMENT_INTERVAL = 25;
-const TREE_LATERAL_OFFSET_FACTOR = 1.9;
-const TREE_FADE_START_DISTANCE = SEGMENT_LENGTH * 100;
-const TREE_FULL_VISIBLE_DISTANCE = SEGMENT_LENGTH * 50;
-const TREE_LEAF_SOLID_GREEN = "#50df03";
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
 
@@ -441,104 +436,6 @@ function drawRoad(context, canvas, projected) {
   }
 }
 
-function drawDeciduousTree(context, tree, leafColorLight, leafColorDark) {
-  const baseRadius = 8 + 56 * tree.scale;
-  const leftRadius = baseRadius * 1.06;
-  const rightRadius = baseRadius * 0.84;
-  const topRadius = baseRadius * 1.24;
-  const canopyBaseY = tree.y - baseRadius * 0.96;
-
-  context.fillStyle = leafColorDark;
-  context.beginPath();
-  context.arc(
-    tree.x - baseRadius * 0.08,
-    canopyBaseY - baseRadius * 0.56,
-    topRadius,
-    0,
-    Math.PI * 2,
-  );
-  context.fill();
-
-  context.fillStyle = leafColorLight;
-  context.beginPath();
-  context.arc(
-    tree.x - baseRadius * 0.78,
-    canopyBaseY + baseRadius * 0.2,
-    leftRadius,
-    0,
-    Math.PI * 2,
-  );
-  context.fill();
-
-  context.beginPath();
-  context.arc(
-    tree.x + baseRadius * 0.72,
-    canopyBaseY + baseRadius * 0.34,
-    rightRadius,
-    0,
-    Math.PI * 2,
-  );
-  context.fill();
-}
-function getVisibleRoadsideTrees(projected, playerWidth, canvasWidth) {
-  const trees = [];
-
-  for (let index = projected.length - 1; index > 0; index -= 1) {
-    const near = projected[index - 1];
-    const far = projected[index];
-
-    if (near.worldIndex % TREE_SEGMENT_INTERVAL !== 0) {
-      continue;
-    }
-
-    const scale = near.roadHalfWidth / (canvasWidth * 0.52);
-    const lateralOffset = playerWidth * scale * TREE_LATERAL_OFFSET_FACTOR;
-    const treeDistance = near.step * SEGMENT_LENGTH;
-    const opacity = clamp(
-      (TREE_FADE_START_DISTANCE - treeDistance) /
-        (TREE_FADE_START_DISTANCE - TREE_FULL_VISIBLE_DISTANCE),
-      0,
-      1,
-    );
-
-    trees.push({
-      x: near.rightRumble + lateralOffset,
-      y: near.y,
-      scale,
-      opacity,
-    });
-    trees.push({
-      x: near.leftRumble - lateralOffset,
-      y: near.y,
-      scale,
-      opacity,
-    });
-  }
-
-  trees.sort((a, b) => a.y - b.y);
-  return trees;
-}
-
-function drawRoadsideTrees(context, canvas, projected, playerWidth) {
-  const horizonY = canvas.height * BACKGROUND_HORIZON_RATIO;
-  const trees = getVisibleRoadsideTrees(projected, playerWidth, canvas.width);
-
-  for (const tree of trees) {
-    const shadeFactor = getDistanceShadeFactor(
-      tree.y,
-      horizonY,
-      canvas.height,
-      ROAD_DISTANCE_SHADE_MIN,
-    );
-    const leafColor = shadeHexColor(TREE_LEAF_SOLID_GREEN, shadeFactor);
-
-    context.save();
-    context.globalAlpha = tree.opacity;
-    drawDeciduousTree(context, tree, leafColor, leafColor);
-    context.restore();
-  }
-}
-
 function interpolateProjectedRoad(near, far, progress) {
   const roadHalfWidthNear = (near.rightRoad - near.leftRoad) * 0.5;
   const roadHalfWidthFar = (far.rightRoad - far.leftRoad) * 0.5;
@@ -800,7 +697,6 @@ export function renderScene(context, canvas, game) {
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground(context, canvas, visibleSegments, game.backgroundShift);
   drawRoad(context, canvas, projected);
-  drawRoadsideTrees(context, canvas, projected, game.player.width);
   drawCollectibles(
     context,
     canvas,
