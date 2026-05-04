@@ -64,6 +64,14 @@ const SFX_BRAKE_SQUEAL_GAIN_MIN = 0.0015;
 const SFX_BRAKE_SQUEAL_GAIN_MAX = 0.028;
 const SFX_BRAKE_SQUEAL_FREQ_MIN = 980;
 const SFX_BRAKE_SQUEAL_FREQ_MAX = 1780;
+const SFX_ROCK_IMPACT_GAIN_MIN = 0.28;
+const SFX_ROCK_IMPACT_GAIN_MAX = 0.58;
+const SFX_ROCK_IMPACT_NOISE_FREQ_MIN = 1300;
+const SFX_ROCK_IMPACT_NOISE_FREQ_MAX = 2900;
+const SFX_ROCK_IMPACT_THUMP_FREQ_MIN = 74;
+const SFX_ROCK_IMPACT_THUMP_FREQ_MAX = 142;
+const SFX_ROCK_IMPACT_CLANG_FREQ_MIN = 1780;
+const SFX_ROCK_IMPACT_CLANG_FREQ_MAX = 2620;
 
 const audio = {
   context: null,
@@ -73,6 +81,7 @@ const audio = {
   brakeGain: null,
   brakeSquealOscillator: null,
   brakeSquealGain: null,
+  impactNoiseBuffer: null,
 };
 
 const game = {
@@ -175,6 +184,8 @@ function ensureAudioGraph() {
   brakeSquealGain.connect(masterGain);
   brakeSquealOscillator.start();
 
+  const impactNoiseBuffer = createNoiseBuffer(context, 0.25);
+
   audio.context = context;
   audio.masterGain = masterGain;
   audio.brakeSource = brakeSource;
@@ -182,6 +193,7 @@ function ensureAudioGraph() {
   audio.brakeGain = brakeGain;
   audio.brakeSquealOscillator = brakeSquealOscillator;
   audio.brakeSquealGain = brakeSquealGain;
+  audio.impactNoiseBuffer = impactNoiseBuffer;
 
   return true;
 }
@@ -223,6 +235,122 @@ function playFlagPickupSound(collectedPoints) {
   gain.connect(audio.masterGain);
   oscillator.start(now);
   oscillator.stop(now + 0.22);
+}
+
+function playRockImpactSound(hitCount, impactDirection) {
+  if (!ensureAudioGraph() || !audio.masterGain || !audio.context) {
+    return;
+  }
+
+  const context = audio.context;
+  const now = context.currentTime;
+  const speedRatio = clamp(
+    (game.speed - PLAYER_MIN_SPEED) / (PLAYER_MAX_SPEED - PLAYER_MIN_SPEED),
+    0,
+    1,
+  );
+  const hitScale = clamp(hitCount, 1, 3) / 3;
+  const intensity = clamp(0.55 + speedRatio * 0.5 + hitScale * 0.35, 0, 1);
+  const impactGain =
+    SFX_ROCK_IMPACT_GAIN_MIN
+    + (SFX_ROCK_IMPACT_GAIN_MAX - SFX_ROCK_IMPACT_GAIN_MIN) * intensity;
+  const directionOffset = clamp(impactDirection, -1, 1);
+
+  const thumpOscillator = context.createOscillator();
+  const thumpGain = context.createGain();
+  const thumpFilter = context.createBiquadFilter();
+
+  thumpOscillator.type = "triangle";
+  thumpOscillator.frequency.setValueAtTime(
+    SFX_ROCK_IMPACT_THUMP_FREQ_MAX + Math.abs(directionOffset) * 8,
+    now,
+  );
+  thumpOscillator.frequency.exponentialRampToValueAtTime(
+    SFX_ROCK_IMPACT_THUMP_FREQ_MIN,
+    now + 0.11,
+  );
+
+  thumpFilter.type = "lowpass";
+  thumpFilter.frequency.setValueAtTime(260, now);
+  thumpFilter.Q.value = 0.7;
+
+  thumpGain.gain.setValueAtTime(0.0001, now);
+  thumpGain.gain.exponentialRampToValueAtTime(impactGain * 0.94, now + 0.008);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+  thumpOscillator.connect(thumpFilter);
+  thumpFilter.connect(thumpGain);
+  thumpGain.connect(audio.masterGain);
+  thumpOscillator.start(now);
+  thumpOscillator.stop(now + 0.2);
+
+  const clangOscillatorA = context.createOscillator();
+  const clangOscillatorB = context.createOscillator();
+  const clangFilter = context.createBiquadFilter();
+  const clangGain = context.createGain();
+
+  clangOscillatorA.type = "square";
+  clangOscillatorB.type = "square";
+  clangOscillatorA.frequency.setValueAtTime(
+    SFX_ROCK_IMPACT_CLANG_FREQ_MAX - Math.abs(directionOffset) * 120,
+    now,
+  );
+  clangOscillatorB.frequency.setValueAtTime(
+    SFX_ROCK_IMPACT_CLANG_FREQ_MAX * 0.74 + directionOffset * 60,
+    now,
+  );
+  clangOscillatorA.frequency.exponentialRampToValueAtTime(
+    SFX_ROCK_IMPACT_CLANG_FREQ_MIN,
+    now + 0.085,
+  );
+  clangOscillatorB.frequency.exponentialRampToValueAtTime(
+    SFX_ROCK_IMPACT_CLANG_FREQ_MIN * 0.86,
+    now + 0.1,
+  );
+
+  clangFilter.type = "highpass";
+  clangFilter.frequency.setValueAtTime(1450, now);
+  clangFilter.Q.value = 0.95;
+
+  clangGain.gain.setValueAtTime(0.0001, now);
+  clangGain.gain.exponentialRampToValueAtTime(impactGain * 0.42, now + 0.004);
+  clangGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+  clangOscillatorA.connect(clangFilter);
+  clangOscillatorB.connect(clangFilter);
+  clangFilter.connect(clangGain);
+  clangGain.connect(audio.masterGain);
+  clangOscillatorA.start(now);
+  clangOscillatorB.start(now);
+  clangOscillatorA.stop(now + 0.12);
+  clangOscillatorB.stop(now + 0.12);
+
+  if (!audio.impactNoiseBuffer) {
+    return;
+  }
+
+  const crunchSource = context.createBufferSource();
+  const crunchFilter = context.createBiquadFilter();
+  const crunchGain = context.createGain();
+
+  crunchSource.buffer = audio.impactNoiseBuffer;
+  crunchFilter.type = "highpass";
+  crunchFilter.frequency.setValueAtTime(
+    SFX_ROCK_IMPACT_NOISE_FREQ_MIN
+      + (SFX_ROCK_IMPACT_NOISE_FREQ_MAX - SFX_ROCK_IMPACT_NOISE_FREQ_MIN) * intensity,
+    now,
+  );
+  crunchFilter.Q.value = 0.9;
+
+  crunchGain.gain.setValueAtTime(0.0001, now);
+  crunchGain.gain.exponentialRampToValueAtTime(impactGain * 1.05, now + 0.005);
+  crunchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+  crunchSource.connect(crunchFilter);
+  crunchFilter.connect(crunchGain);
+  crunchGain.connect(audio.masterGain);
+  crunchSource.start(now);
+  crunchSource.stop(now + 0.14);
 }
 
 function updateBrakeSound(deltaTime) {
@@ -423,6 +551,8 @@ function update(deltaTime) {
   );
 
   if (rockHit.hitCount > 0) {
+    unlockAudio();
+    playRockImpactSound(rockHit.hitCount, rockHit.direction);
     game.speed = 0;
     game.player.speedX = ROCK_THROW_LATERAL_SPEED * rockHit.direction;
     game.player.steering = 0;
