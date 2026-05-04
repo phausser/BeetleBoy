@@ -337,7 +337,7 @@ function playRockImpactSound(hitCount, impactDirection) {
   crunchFilter.type = "highpass";
   crunchFilter.frequency.setValueAtTime(
     SFX_ROCK_IMPACT_NOISE_FREQ_MIN
-      + (SFX_ROCK_IMPACT_NOISE_FREQ_MAX - SFX_ROCK_IMPACT_NOISE_FREQ_MIN) * intensity,
+    + (SFX_ROCK_IMPACT_NOISE_FREQ_MAX - SFX_ROCK_IMPACT_NOISE_FREQ_MIN) * intensity,
     now,
   );
   crunchFilter.Q.value = 0.9;
