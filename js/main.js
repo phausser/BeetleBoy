@@ -464,7 +464,7 @@ function update(deltaTime) {
     game.roadPosition,
   );
 
-  updateCollectibleAnimations(game.collectibles, deltaTime);
+  updateCollectibleAnimations(game.collectibles, deltaTime, game.roadPosition);
 
   if (collectedPoints > 0) {
     unlockAudio();

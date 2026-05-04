@@ -13,7 +13,7 @@ const ROCK_IMPACT_COOLDOWN = 0.85;
 
 const FLAG_SEGMENT_INTERVAL = 21;
 const FLAG_LANE_POSITIONS = [-0.5, 0, 0.5];
-const FLAG_COLORS = ["#ff00cc", "#FFD700", "#00eeff"];
+const FLAG_COLORS = ["#e036be", "#ceff3d", "#2097ff"];
 
 function buildCollectibleLayout() {
   const totalSegments = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
@@ -62,15 +62,30 @@ export function resetCollectibles(collectibles) {
   }
 }
 
-export function updateCollectibleAnimations(collectibles, deltaTime) {
+export function updateCollectibleAnimations(collectibles, deltaTime, roadPosition) {
   for (const collectible of collectibles) {
-    if (collectible.pickupAnimationTime <= 0) {
-      collectible.impactCooldownTime = Math.max(0, collectible.impactCooldownTime - deltaTime);
+    if (collectible.pickupAnimationTime > 0) {
+      collectible.pickupAnimationTime = Math.max(0, collectible.pickupAnimationTime - deltaTime);
+    }
+
+    collectible.impactCooldownTime = Math.max(0, collectible.impactCooldownTime - deltaTime);
+
+    if (collectible.type !== "flag" || !collectible.collected || collectible.pickupAnimationTime > 0) {
       continue;
     }
 
-    collectible.pickupAnimationTime = Math.max(0, collectible.pickupAnimationTime - deltaTime);
-    collectible.impactCooldownTime = Math.max(0, collectible.impactCooldownTime - deltaTime);
+    const distanceFromPlayer = normalizeRoadPosition(
+      collectible.worldPosition - roadPosition,
+    );
+    const hasPlayerPassedFlag =
+      distanceFromPlayer > FLAG_PICKUP_DISTANCE + FLAG_COLLISION_DISTANCE;
+
+    if (!hasPlayerPassedFlag) {
+      continue;
+    }
+
+    collectible.collected = false;
+    collectible.pickupRoadPosition = 0;
   }
 }
 

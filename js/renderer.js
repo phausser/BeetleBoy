@@ -10,8 +10,10 @@ import { FLAG_PICKUP_ANIMATION_DURATION } from "./collectibles.js";
 const COLORS = {
   skyTop: "#2090ff",
   skyBottom: "#abe0fd",
-  grassLight: "#54c270",
-  grassDark: "#44b260",
+  //grassLight: "#54c270",
+  //grassDark: "#44b260",
+  grassLight: "#d4ae56",
+  grassDark: "#be9637",
   distanceBrown: "#ff8844",
   mountainFar: "#4466bb",
   mountainNear: "#113377",
@@ -42,6 +44,9 @@ const MOUNTAIN_FAR_PARALLAX = 0.0008;
 const MOUNTAIN_NEAR_PARALLAX = 0.0028;
 const MOUNTAIN_FAR_SIDE_RATIOS = [0.072, 0.058, 0.083, 0.064, 0.091, 0.061];
 const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
+const COLLECTIBLE_HORIZON_RATIO = 0.44;
+const COLLECTIBLE_ROAD_AREA_RATIO = 0.84;
+const COLLECTIBLE_PERSPECTIVE_FACTOR = 0.105;
 const BACKGROUND_HORIZON_RATIO = 0.50;
 const GRASS_DISTANCE_SHADE_MIN = 0.15;
 const ROAD_DISTANCE_SHADE_MIN = 0.20;
@@ -520,16 +525,25 @@ function getCollectibleProjection(collectible, projected, roadPosition, canvas) 
   }
 
   const progress = projectedStep - nearIndex;
-  const roadProjection = interpolateProjectedRoad(
-    projected[nearIndex],
-    projected[farIndex],
-    progress,
-  );
-  const perspective = roadProjection.roadHalfWidth / (canvas.width * 0.52);
+
+  // Compute Y and scale continuously from distanceAhead to avoid the
+  // segment-boundary jump caused by segmentPercent wrapping in projected[].
+  const continuousDepth = Math.max(0.2, distanceAhead / SEGMENT_LENGTH);
+  const perspective = 1 / (1 + continuousDepth * COLLECTIBLE_PERSPECTIVE_FACTOR);
+  const roadHalfWidth = canvas.width * 0.52 * perspective;
+  const horizon = canvas.height * COLLECTIBLE_HORIZON_RATIO;
+  const roadArea = canvas.height * COLLECTIBLE_ROAD_AREA_RATIO;
+  const elevation = getRoadElevationAt(roadPosition + distanceAhead);
+  const continuousY = horizon + roadArea * perspective - elevation * perspective;
+
+  // Use the projected array only for centerX (handles curve lateral offsets).
+  const centerX =
+    projected[nearIndex].centerX +
+    (projected[farIndex].centerX - projected[nearIndex].centerX) * progress;
 
   return {
-    x: roadProjection.centerX + collectible.roadX * roadProjection.roadHalfWidth,
-    y: roadProjection.y,
+    x: centerX + collectible.roadX * roadHalfWidth,
+    y: continuousY,
     scale: perspective,
   };
 }
@@ -632,8 +646,8 @@ function drawRock(context, collectibleProjection, animationState = null) {
     highlightY,
     radius * 1.65,
   );
-  rockGradient.addColorStop(0, "#777777");
-  rockGradient.addColorStop(1, "#444444");
+  rockGradient.addColorStop(0, "#555555");
+  rockGradient.addColorStop(1, "#222222");
 
   context.fillStyle = rockGradient;
   context.beginPath();
@@ -641,7 +655,7 @@ function drawRock(context, collectibleProjection, animationState = null) {
   context.fill();
   context.restore();
 
-  context.strokeStyle = "#444444";
+  context.strokeStyle = "#000000";
   context.lineWidth = Math.max(0.8, radius * 0.08);
   context.beginPath();
   context.moveTo(centerX - radius * 0.943, baseY);
