@@ -1,6 +1,7 @@
 import { SEGMENT_LENGTH, TRACK_LENGTH, normalizeRoadPosition } from "./road.js";
 
 export const FLAG_SCORE = 100;
+export const FLAG_PICKUP_ANIMATION_DURATION = 0.6;
 
 const FLAG_PICKUP_DISTANCE = SEGMENT_LENGTH * 12.5;
 const FLAG_COLLISION_DISTANCE = SEGMENT_LENGTH * 0.78;
@@ -37,12 +38,26 @@ export function createCollectibles() {
     roadX: flag.roadX,
     color: flag.color,
     collected: false,
+    pickupAnimationTime: 0,
+    pickupRoadPosition: 0,
   }));
 }
 
 export function resetCollectibles(collectibles) {
   for (const flag of collectibles) {
     flag.collected = false;
+    flag.pickupAnimationTime = 0;
+    flag.pickupRoadPosition = 0;
+  }
+}
+
+export function updateCollectibleAnimations(collectibles, deltaTime) {
+  for (const flag of collectibles) {
+    if (flag.pickupAnimationTime <= 0) {
+      continue;
+    }
+
+    flag.pickupAnimationTime = Math.max(0, flag.pickupAnimationTime - deltaTime);
   }
 }
 
@@ -66,6 +81,8 @@ export function collectFlags(collectibles, player, roadPosition) {
 
     if (isNearPlayer && isAlignedWithPlayer) {
       flag.collected = true;
+      flag.pickupAnimationTime = FLAG_PICKUP_ANIMATION_DURATION;
+      flag.pickupRoadPosition = roadPosition;
       collectedCount += 1;
     }
   }

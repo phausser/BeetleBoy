@@ -3,6 +3,7 @@ import {
   collectFlags,
   createCollectibles,
   resetCollectibles,
+  updateCollectibleAnimations,
 } from "./collectibles.js";
 import { createPlayer, resetPlayer, updatePlayer } from "./player.js";
 import { SEGMENT_LENGTH, TRACK_LENGTH, getRoadCurveAt } from "./road.js";
@@ -16,6 +17,7 @@ const pickupMessageElement = document.querySelector("#pickup-message");
 const context = canvas?.getContext("2d");
 const input = createInput();
 const backgroundMusic = new Audio("assets/audio/sunbuggy-sprint.mp3");
+const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
 if (!canvas || !context || !scoreElement || !lapTimerElement || !messageElement || !pickupMessageElement) {
   throw new Error("Flag Rush Racer could not find its required DOM elements.");
@@ -48,6 +50,24 @@ const UI_MESSAGE_TEXT = {
   menu: "Press Enter to Start",
   paused: "Paused - Press Escape to Resume",
   gameover: "Game Over - Press Enter to Restart",
+};
+const SFX_BRAKE_GAIN_MIN = 0.11;
+const SFX_BRAKE_GAIN_MAX = 0.22;
+const SFX_BRAKE_FILTER_MIN = 780;
+const SFX_BRAKE_FILTER_MAX = 1700;
+const SFX_BRAKE_SQUEAL_GAIN_MIN = 0.0015;
+const SFX_BRAKE_SQUEAL_GAIN_MAX = 0.028;
+const SFX_BRAKE_SQUEAL_FREQ_MIN = 980;
+const SFX_BRAKE_SQUEAL_FREQ_MAX = 1780;
+
+const audio = {
+  context: null,
+  masterGain: null,
+  brakeSource: null,
+  brakeFilter: null,
+  brakeGain: null,
+  brakeSquealOscillator: null,
+  brakeSquealGain: null,
 };
 
 const game = {
@@ -97,6 +117,160 @@ function pauseBackgroundMusic(resetPlaybackPosition = false) {
   }
 }
 
+function createNoiseBuffer(context, durationSeconds) {
+  const frameCount = Math.floor(context.sampleRate * durationSeconds);
+  const noiseBuffer = context.createBuffer(1, frameCount, context.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+
+  for (let index = 0; index < frameCount; index += 1) {
+    data[index] = Math.random() * 2 - 1;
+  }
+
+  return noiseBuffer;
+}
+
+function ensureAudioGraph() {
+  if (!AudioContextClass) {
+    return false;
+  }
+
+  if (audio.context) {
+    return true;
+  }
+
+  const context = new AudioContextClass();
+  const masterGain = context.createGain();
+  const brakeFilter = context.createBiquadFilter();
+  const brakeGain = context.createGain();
+  const brakeSource = context.createBufferSource();
+  const brakeSquealOscillator = context.createOscillator();
+  const brakeSquealGain = context.createGain();
+
+  masterGain.gain.value = 0.75;
+  masterGain.connect(context.destination);
+
+  brakeFilter.type = "bandpass";
+  brakeFilter.frequency.value = SFX_BRAKE_FILTER_MIN;
+  brakeFilter.Q.value = 1.3;
+
+  brakeGain.gain.value = 0;
+
+  brakeSource.buffer = createNoiseBuffer(context, 1.25);
+  brakeSource.loop = true;
+  brakeSource.connect(brakeFilter);
+  brakeFilter.connect(brakeGain);
+  brakeGain.connect(masterGain);
+  brakeSource.start();
+
+  brakeSquealOscillator.type = "triangle";
+  brakeSquealOscillator.frequency.value = SFX_BRAKE_SQUEAL_FREQ_MIN;
+  brakeSquealGain.gain.value = 0;
+  brakeSquealOscillator.connect(brakeSquealGain);
+  brakeSquealGain.connect(masterGain);
+  brakeSquealOscillator.start();
+
+  audio.context = context;
+  audio.masterGain = masterGain;
+  audio.brakeSource = brakeSource;
+  audio.brakeFilter = brakeFilter;
+  audio.brakeGain = brakeGain;
+  audio.brakeSquealOscillator = brakeSquealOscillator;
+  audio.brakeSquealGain = brakeSquealGain;
+
+  return true;
+}
+
+function unlockAudio() {
+  if (!ensureAudioGraph()) {
+    return;
+  }
+
+  if (audio.context.state === "suspended") {
+    audio.context.resume().catch(() => {
+      // Resume can fail until browser accepts the user interaction.
+    });
+  }
+}
+
+function playFlagPickupSound(collectedPoints) {
+  if (!ensureAudioGraph() || !audio.masterGain || !audio.context) {
+    return;
+  }
+
+  const context = audio.context;
+  const now = context.currentTime;
+  const flagCount = Math.max(1, Math.round(collectedPoints / 100));
+  const pitchBoost = Math.min(140, (flagCount - 1) * 45);
+
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+
+  oscillator.type = "triangle";
+  oscillator.frequency.setValueAtTime(700 + pitchBoost, now);
+  oscillator.frequency.exponentialRampToValueAtTime(1300 + pitchBoost, now + 0.16);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.24, now + 0.018);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+  oscillator.connect(gain);
+  gain.connect(audio.masterGain);
+  oscillator.start(now);
+  oscillator.stop(now + 0.22);
+}
+
+function updateBrakeSound(deltaTime) {
+  if (
+    !audio.context
+    || !audio.brakeGain
+    || !audio.brakeFilter
+    || !audio.brakeSquealOscillator
+    || !audio.brakeSquealGain
+  ) {
+    return;
+  }
+
+  const isBraking = game.state === GAME_STATES.playing && input.down && !input.up;
+  const speedRatio = clamp(
+    (game.speed - PLAYER_MIN_SPEED) / (PLAYER_MAX_SPEED - PLAYER_MIN_SPEED),
+    0,
+    1,
+  );
+  const intensity = isBraking ? 0.35 + speedRatio * 0.65 : 0;
+  const noiseWobble = Math.sin(game.elapsedTime * 24) * 85;
+  const squealWobble = Math.sin(game.elapsedTime * 16) * 55;
+  const squealJitter = Math.sin(game.elapsedTime * 41) * 22;
+  const targetGain = intensity === 0
+    ? 0
+    : SFX_BRAKE_GAIN_MIN + (SFX_BRAKE_GAIN_MAX - SFX_BRAKE_GAIN_MIN) * intensity;
+  const targetFrequency = intensity === 0
+    ? SFX_BRAKE_FILTER_MIN
+    : SFX_BRAKE_FILTER_MIN
+    + (SFX_BRAKE_FILTER_MAX - SFX_BRAKE_FILTER_MIN) * intensity
+    + noiseWobble;
+  const squealGainTarget = intensity === 0
+    ? 0
+    : SFX_BRAKE_SQUEAL_GAIN_MIN
+    + (SFX_BRAKE_SQUEAL_GAIN_MAX - SFX_BRAKE_SQUEAL_GAIN_MIN) * intensity;
+  const squealFrequencyTarget = intensity === 0
+    ? SFX_BRAKE_SQUEAL_FREQ_MIN
+    : SFX_BRAKE_SQUEAL_FREQ_MIN
+    + (SFX_BRAKE_SQUEAL_FREQ_MAX - SFX_BRAKE_SQUEAL_FREQ_MIN) * intensity
+    + squealWobble
+    + squealJitter;
+  const now = audio.context.currentTime;
+  const smoothing = Math.max(0.015, deltaTime * 0.9);
+
+  audio.brakeGain.gain.setTargetAtTime(targetGain, now, smoothing);
+  audio.brakeFilter.frequency.setTargetAtTime(targetFrequency, now, smoothing);
+  audio.brakeSquealGain.gain.setTargetAtTime(squealGainTarget, now, smoothing * 0.9);
+  audio.brakeSquealOscillator.frequency.setTargetAtTime(
+    squealFrequencyTarget,
+    now,
+    smoothing * 0.75,
+  );
+}
+
 function clamp(value, minValue, maxValue) {
   return Math.max(minValue, Math.min(maxValue, value));
 }
@@ -143,6 +317,7 @@ function hasCrossedStartLine(previousRoadPosition, currentRoadPosition, wrappedT
 }
 
 function startGame() {
+  unlockAudio();
   game.score = 0;
   game.roadPosition = 0;
   game.elapsedTime = 0;
@@ -162,12 +337,14 @@ function startGame() {
 function endGame() {
   game.speed = 0;
   game.state = GAME_STATES.gameover;
+  updateBrakeSound(MAX_DELTA_TIME);
   pauseBackgroundMusic();
 }
 
 function togglePause() {
   if (game.state === GAME_STATES.playing) {
     game.state = GAME_STATES.paused;
+    updateBrakeSound(MAX_DELTA_TIME);
     pauseBackgroundMusic();
     return;
   }
@@ -180,6 +357,7 @@ function togglePause() {
 
 function update(deltaTime) {
   if (game.state !== GAME_STATES.playing) {
+    updateBrakeSound(deltaTime);
     return;
   }
 
@@ -250,7 +428,11 @@ function update(deltaTime) {
     game.roadPosition,
   );
 
+  updateCollectibleAnimations(game.collectibles, deltaTime);
+
   if (collectedPoints > 0) {
+    unlockAudio();
+    playFlagPickupSound(collectedPoints);
     game.score += collectedPoints;
     game.pickupMessageText = `+${collectedPoints}`;
     game.pickupMessageTime = PICKUP_MESSAGE_DURATION;
@@ -259,6 +441,8 @@ function update(deltaTime) {
   if (game.pickupMessageTime > 0) {
     game.pickupMessageTime = Math.max(0, game.pickupMessageTime - deltaTime);
   }
+
+  updateBrakeSound(deltaTime);
 }
 
 function syncUi() {
@@ -300,6 +484,8 @@ function loop(currentTime) {
 }
 
 document.addEventListener("keydown", (event) => {
+  unlockAudio();
+
   if (event.key === "Escape") {
     togglePause();
     return;

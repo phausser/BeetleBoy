@@ -5,6 +5,7 @@ import {
   getVisibleSegments,
   normalizeRoadPosition,
 } from "./road.js";
+import { FLAG_PICKUP_ANIMATION_DURATION } from "./collectibles.js";
 
 const COLORS = {
   skyTop: "#2090ff",
@@ -44,6 +45,8 @@ const MOUNTAIN_NEAR_SIDE_RATIOS = [0.104, 0.089, 0.119, 0.098, 0.129];
 const BACKGROUND_HORIZON_RATIO = 0.50;
 const GRASS_DISTANCE_SHADE_MIN = 0.15;
 const ROAD_DISTANCE_SHADE_MIN = 0.20;
+const FLAG_PICKUP_RISE_PIXELS = 100;
+const FLAG_PICKUP_END_SCALE = 1 / 2;
 const PLAYER_BASE_Y_RATIO = 0.87;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
@@ -529,13 +532,15 @@ function getCollectibleProjection(flag, projected, roadPosition, canvas) {
   };
 }
 
-function drawFlag(context, flagProjection, elapsedTime) {
-  const poleHeight = 118 * flagProjection.scale;
-  const poleWidth = Math.max(2.2, 8 * flagProjection.scale);
-  const flagHeight = 32 * flagProjection.scale;
+function drawFlag(context, flagProjection, elapsedTime, animationState = null) {
+  const animationScale = animationState?.scale ?? 1;
+  const baseScale = flagProjection.scale * animationScale;
+  const poleHeight = 118 * baseScale;
+  const poleWidth = Math.max(2.2, 8 * baseScale);
+  const flagHeight = 32 * baseScale;
   const flagWidth = flagHeight * 2;
   const baseX = flagProjection.x;
-  const baseY = flagProjection.y;
+  const baseY = flagProjection.y + (animationState?.offsetY ?? 0);
   const topY = baseY - poleHeight;
   const poleLeft = baseX - poleWidth * 0.5;
   const poleRight = baseX + poleWidth * 0.5;
@@ -545,6 +550,9 @@ function drawFlag(context, flagProjection, elapsedTime) {
 
   const shadowRadiusX = poleWidth * 2.8;
   const shadowRadiusY = poleWidth * 0.7;
+
+  context.save();
+  context.globalAlpha = animationState?.opacity ?? 1;
 
   context.save();
   context.translate(baseX, baseY);
@@ -577,20 +585,28 @@ function drawFlag(context, flagProjection, elapsedTime) {
     ],
     flagProjection.color,
   );
+
+  context.restore();
 }
 
 function drawCollectibles(context, canvas, projected, collectibles, roadPosition, elapsedTime, topSpanY, bottomSpanY) {
   const visibleFlags = [];
 
   for (const flag of collectibles) {
-    if (flag.collected) {
+    const hasPickupAnimation = flag.pickupAnimationTime > 0;
+
+    if (flag.collected && !hasPickupAnimation) {
       continue;
     }
+
+    const projectionRoadPosition = hasPickupAnimation
+      ? flag.pickupRoadPosition
+      : roadPosition;
 
     const flagProjection = getCollectibleProjection(
       flag,
       projected,
-      roadPosition,
+      projectionRoadPosition,
       canvas,
     );
 
@@ -602,9 +618,26 @@ function drawCollectibles(context, canvas, projected, collectibles, roadPosition
         ROAD_DISTANCE_SHADE_MIN,
       );
       const halfStrengthShadeFactor = shadeFactor * 0.75 + 0.25;
+      const pickupAnimationProgress = hasPickupAnimation
+        ? 1 - flag.pickupAnimationTime / FLAG_PICKUP_ANIMATION_DURATION
+        : 0;
+      const animatedScale = hasPickupAnimation
+        ? 1 + (FLAG_PICKUP_END_SCALE - 1) * pickupAnimationProgress
+        : 1;
+      const animatedOffsetY = hasPickupAnimation
+        ? -FLAG_PICKUP_RISE_PIXELS * pickupAnimationProgress
+        : 0;
+      const animatedOpacity = hasPickupAnimation
+        ? 1 - pickupAnimationProgress
+        : 1;
       visibleFlags.push({
         ...flagProjection,
         color: shadeHexColor(flag.color, halfStrengthShadeFactor, COLORS.distanceBrown, 0.24),
+        animationState: {
+          scale: animatedScale,
+          offsetY: animatedOffsetY,
+          opacity: animatedOpacity,
+        },
       });
     }
   }
@@ -612,7 +645,7 @@ function drawCollectibles(context, canvas, projected, collectibles, roadPosition
   visibleFlags.sort((first, second) => first.y - second.y);
 
   for (const flagProjection of visibleFlags) {
-    drawFlag(context, flagProjection, elapsedTime);
+    drawFlag(context, flagProjection, elapsedTime, flagProjection.animationState);
   }
 }
 
