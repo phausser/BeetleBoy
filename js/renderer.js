@@ -1,5 +1,6 @@
 import {
   SEGMENT_LENGTH,
+  TRACK_LENGTH,
   getRoadElevationAt,
   getVisibleSegments,
   normalizeRoadPosition,
@@ -31,9 +32,9 @@ const COLORS = {
 };
 
 const BACKGROUND_DIRECTION_LOOKAHEAD = 40;
-const START_STRIPE_INTERVAL = 200 * 3;
 const START_STRIPE_THICKNESS = 1;
 const START_STRIPE_SEGMENT_OFFSET = 16;
+const TRACK_SEGMENT_COUNT = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
 const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
 const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
@@ -261,8 +262,12 @@ function createRoadSpan(far, near) {
   const isLightSegment = near.color === 0;
   const farY = far.y - 1.2;
   const nearY = near.y + 1.2;
-  const hasStartStripe =
-    (near.worldIndex - START_STRIPE_SEGMENT_OFFSET) % START_STRIPE_INTERVAL === 0;
+  const normalizedSegmentIndex =
+    ((near.worldIndex % TRACK_SEGMENT_COUNT) + TRACK_SEGMENT_COUNT) % TRACK_SEGMENT_COUNT;
+  const startStripeSegmentIndex =
+    ((START_STRIPE_SEGMENT_OFFSET % TRACK_SEGMENT_COUNT) + TRACK_SEGMENT_COUNT)
+    % TRACK_SEGMENT_COUNT;
+  const hasStartStripe = normalizedSegmentIndex === startStripeSegmentIndex;
 
   return {
     farY,

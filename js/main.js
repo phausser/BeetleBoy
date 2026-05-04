@@ -42,8 +42,7 @@ const PLAYER_BRAKE_DECELERATION = 6400;
 const PLAYER_COAST_RECENTER = 1800;
 const OFFROAD_SPEED_FACTOR = 0.82;
 const LAP_TIMER_START_SECONDS = 30;
-const START_LINE_INTERVAL_SEGMENTS = 300 * 3;
-const START_LINE_SEGMENT_OFFSET = 200;
+const START_LINE_SEGMENT_OFFSET = 16;
 const UI_MESSAGE_TEXT = {
   menu: "Press Enter to Start",
   paused: "Paused - Press Escape to Resume",
@@ -124,38 +123,22 @@ function formatLapTimer(seconds) {
 
 function hasCrossedStartLine(previousRoadPosition, currentRoadPosition, wrappedTrack) {
   const trackSegmentCount = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
-  const segmentOffset =
-    ((START_LINE_SEGMENT_OFFSET % START_LINE_INTERVAL_SEGMENTS)
-      + START_LINE_INTERVAL_SEGMENTS)
-    % START_LINE_INTERVAL_SEGMENTS;
+  const normalizedStartSegmentIndex =
+    ((START_LINE_SEGMENT_OFFSET % trackSegmentCount) + trackSegmentCount)
+    % trackSegmentCount;
+  const startLineRoadPosition = normalizedStartSegmentIndex * SEGMENT_LENGTH;
 
-  for (
-    let segmentIndex = segmentOffset;
-    segmentIndex < trackSegmentCount;
-    segmentIndex += START_LINE_INTERVAL_SEGMENTS
-  ) {
-    const startLineRoadPosition = segmentIndex * SEGMENT_LENGTH;
-
-    if (!wrappedTrack) {
-      if (
-        previousRoadPosition < startLineRoadPosition
-        && currentRoadPosition >= startLineRoadPosition
-      ) {
-        return true;
-      }
-
-      continue;
-    }
-
-    if (
+  if (!wrappedTrack) {
+    return (
       previousRoadPosition < startLineRoadPosition
-      || currentRoadPosition >= startLineRoadPosition
-    ) {
-      return true;
-    }
+      && currentRoadPosition >= startLineRoadPosition
+    );
   }
 
-  return false;
+  return (
+    previousRoadPosition < startLineRoadPosition
+    || currentRoadPosition >= startLineRoadPosition
+  );
 }
 
 function startGame() {
@@ -228,6 +211,13 @@ function update(deltaTime) {
     game.lapTimerSeconds = LAP_TIMER_START_SECONDS;
   } else {
     game.lapTimerSeconds = Math.max(0, game.lapTimerSeconds - deltaTime);
+
+    if (game.lapTimerSeconds <= 0) {
+      game.speed = 0;
+      game.state = GAME_STATES.menu;
+      pauseBackgroundMusic();
+      return;
+    }
   }
 
   const roadCurve = getRoadCurveAt(game.roadPosition);

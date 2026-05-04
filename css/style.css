@@ -16,7 +16,7 @@ body {
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Carter One", Arial, Helvetica, sans-serif;
   background: var(--page-bg);
   color: var(--hud-text);
 }
@@ -60,10 +60,12 @@ body {
 }
 
 #score {
+  font-size: 32px;
   font-variant-numeric: tabular-nums;
 }
 
 #lap-timer {
+  font-size: 32px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -84,7 +86,7 @@ body {
 
 .pickup-message {
   position: absolute;
-  top: 44px;
+  top: 74px;
   left: 16px;
   color: #ffffff;
   font-size: 16px;
