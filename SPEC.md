@@ -61,6 +61,7 @@ Das Spiel nutzt eine **Pseudo-3D-Straße** mit Geraden, Kurven, sanften Hügeln,
 - Berge orientieren sich langsam an Fahrtrichtung/Kurvenrichtung und dürfen nicht wie ein laufendes Band wirken.
 - HUD und Starttext sind weiß, ohne Rahmen und ohne Hintergrund.
 - Aktuelles Auto: `assets/images/buggy.png` mit Alpha
+- `renderer.js` rendert `assets/images/buggy.png` mit konstanter Gameplay-Breite; die Höhe folgt dem nativen Sprite-Seitenverhältnis, damit ein Sprite-Wechsel die sichtbare Breite nicht verändert.
 - Canvas-Fallback für das Auto, falls das Sprite noch nicht geladen ist
 - Kein rechteckiger Overlay oder Hintergrund über die Sprite-Bounding-Box zeichnen.
 
@@ -397,6 +398,7 @@ Aktuelle Stilentscheidung:
 
 - 2D-Sprite vor der Fahrbahn
 - Aktuelles Sprite: `assets/images/buggy.png`
+- Die Breite des Autos bleibt beim Rendern an `player.width` gekoppelt; die Höhe wird aus dem geladenen Sprite-Seitenverhältnis abgeleitet.
 - Das Sprite nutzt Alpha.
 - Kein rechteckiger Overlay oder Hintergrund über der Sprite-Bounding-Box.
 - Canvas-Fallback bleibt erlaubt, solange Auto klar erkennbar ist.

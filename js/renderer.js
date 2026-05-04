@@ -30,7 +30,10 @@ const COLORS = {
   windshield: "#ffffff",
 };
 
-const BACKGROUND_DIRECTION_LOOKAHEAD = 20;
+const BACKGROUND_DIRECTION_LOOKAHEAD = 40;
+const START_STRIPE_INTERVAL = 200 * 3;
+const START_STRIPE_THICKNESS = 1;
+const START_STRIPE_SEGMENT_OFFSET = 16;
 const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
 const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
@@ -45,7 +48,7 @@ const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
 
-PLAYER_SPRITE.src = "assets/images/buggy-rot.png";
+PLAYER_SPRITE.src = "assets/images/buggy.png";
 PLAYER_SPRITE.addEventListener("load", () => {
   isPlayerSpriteLoaded = true;
 });
@@ -237,14 +240,34 @@ function createLaneStripePoints(far, near) {
   );
 }
 
+function createStartStripePoints(far, near, farY, nearY) {
+  const stripeNearY = farY + (nearY - farY) * START_STRIPE_THICKNESS;
+  const farLeftRoadX = interpolateSpanEdge(far, near, "leftRoad", farY);
+  const farRightRoadX = interpolateSpanEdge(far, near, "rightRoad", farY);
+  const stripeLeftRoadX = interpolateSpanEdge(far, near, "leftRoad", stripeNearY);
+  const stripeRightRoadX = interpolateSpanEdge(far, near, "rightRoad", stripeNearY);
+
+  return createEdgeQuad(
+    farLeftRoadX,
+    farRightRoadX,
+    stripeRightRoadX,
+    stripeLeftRoadX,
+    farY,
+    stripeNearY,
+  );
+}
+
 function createRoadSpan(far, near) {
   const isLightSegment = near.color === 0;
   const farY = far.y - 1.2;
   const nearY = near.y + 1.2;
+  const hasStartStripe =
+    (near.worldIndex - START_STRIPE_SEGMENT_OFFSET) % START_STRIPE_INTERVAL === 0;
 
   return {
     farY,
     nearY,
+    hasStartStripe,
     grassColor: !isLightSegment ? COLORS.grassLight : COLORS.grassDark,
     rumbleColor: !isLightSegment ? COLORS.rumbleLight : COLORS.rumbleDark,
     roadColor: !isLightSegment ? COLORS.roadLight : COLORS.roadDark,
@@ -252,6 +275,9 @@ function createRoadSpan(far, near) {
     rumblePoints: createRumbleStripPoints(far, near, farY, nearY),
     roadPoints: createRoadSurfacePoints(far, near, farY, nearY),
     lanePoints: !isLightSegment ? createLaneStripePoints(far, near) : null,
+    startStripePoints: hasStartStripe
+      ? createStartStripePoints(far, near, farY, nearY)
+      : null,
   };
 }
 
@@ -397,6 +423,12 @@ function drawRoad(context, canvas, projected) {
       COLORS.distanceBrown,
       0.22,
     );
+    span.shadedWhiteRumbleColor = shadeHexColor(
+      COLORS.rumbleLight,
+      distanceShadeFactor,
+      COLORS.distanceBrown,
+      0.22,
+    );
     span.shadedRoadColor = shadeHexColor(
       span.roadColor,
       distanceShadeFactor,
@@ -427,6 +459,12 @@ function drawRoad(context, canvas, projected) {
 
   for (const span of spans) {
     drawPolygon(context, span.roadPoints, span.shadedRoadColor);
+  }
+
+  for (const span of spans) {
+    if (span.startStripePoints) {
+      drawPolygon(context, span.startStripePoints, span.shadedWhiteRumbleColor);
+    }
   }
 
   for (const span of spans) {
@@ -558,6 +596,22 @@ function getPlayerRoadY(canvas, roadPosition) {
   return canvas.height * PLAYER_BASE_Y_RATIO - roadElevation * PLAYER_ROAD_HEIGHT_SCALE;
 }
 
+function getPlayerRenderSize(player) {
+  const carWidth = player.width;
+
+  if (!isPlayerSpriteLoaded || PLAYER_SPRITE.naturalWidth === 0) {
+    return {
+      carWidth,
+      carHeight: player.height,
+    };
+  }
+
+  return {
+    carWidth,
+    carHeight: carWidth * (PLAYER_SPRITE.naturalHeight / PLAYER_SPRITE.naturalWidth),
+  };
+}
+
 function drawWheelTreadMotion(
   context,
   centerX,
@@ -631,8 +685,7 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const { width, height } = canvas;
   const roadCenterX = width * 0.5;
   const roadHalfWidth = width * 0.36;
-  const carWidth = player.width;
-  const carHeight = player.height;
+  const { carWidth, carHeight } = getPlayerRenderSize(player);
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
   const carY = getPlayerRoadY(canvas, roadPosition) - carHeight;
   const lean = -player.steering * 8;

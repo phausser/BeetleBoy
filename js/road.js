@@ -134,7 +134,9 @@ export function getRoadElevationAt(position) {
 
 export function getVisibleSegments(position, drawDistance = DRAW_DISTANCE) {
   const normalizedPosition = normalizeRoadPosition(position);
-  const baseIndex = Math.floor(normalizedPosition / SEGMENT_LENGTH);
+  const baseWorldIndex = Math.floor(position / SEGMENT_LENGTH);
+  const baseIndex =
+    ((baseWorldIndex % roadSegments.length) + roadSegments.length) % roadSegments.length;
   const segmentPercent =
     (normalizedPosition % SEGMENT_LENGTH) / SEGMENT_LENGTH;
   const visibleSegments = [];
@@ -144,7 +146,7 @@ export function getVisibleSegments(position, drawDistance = DRAW_DISTANCE) {
 
     visibleSegments.push({
       step,
-      worldIndex: baseIndex + step,
+      worldIndex: baseWorldIndex + step,
       segmentPercent,
       depth: Math.max(0.2, step + 1 - segmentPercent),
       segment: roadSegments[index],

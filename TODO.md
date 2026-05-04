@@ -28,6 +28,8 @@
 
 ## 4. Fahrzeug
 - [x] Fahrzeug als klare Canvas-Platzhaltergrafik rendern
+- [x] Spieler-Sprite `assets/images/buggy.png` einbinden
+- [x] Sprite-Wechsel so rendern, dass die Fahrzeugbreite stabil bleibt
 - [x] Fahrzeug mittig auf der Straße starten
 - [x] Links-/Rechtssteuerung per Tastatur umsetzen
 - [x] Begrenzung der Fahrzeugposition definieren

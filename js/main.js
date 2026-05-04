@@ -5,18 +5,19 @@ import {
   resetCollectibles,
 } from "./collectibles.js";
 import { createPlayer, resetPlayer, updatePlayer } from "./player.js";
-import { TRACK_LENGTH, getRoadCurveAt } from "./road.js";
+import { SEGMENT_LENGTH, TRACK_LENGTH, getRoadCurveAt } from "./road.js";
 import { renderScene } from "./renderer.js";
 
 const canvas = document.querySelector("#game-canvas");
 const scoreElement = document.querySelector("#score");
+const lapTimerElement = document.querySelector("#lap-timer");
 const messageElement = document.querySelector("#game-message");
 const pickupMessageElement = document.querySelector("#pickup-message");
 const context = canvas?.getContext("2d");
 const input = createInput();
 const backgroundMusic = new Audio("assets/audio/sunbuggy-sprint.mp3");
 
-if (!canvas || !context || !scoreElement || !messageElement || !pickupMessageElement) {
+if (!canvas || !context || !scoreElement || !lapTimerElement || !messageElement || !pickupMessageElement) {
   throw new Error("Flag Rush Racer could not find its required DOM elements.");
 }
 
@@ -40,6 +41,9 @@ const PLAYER_ACCELERATION = 4200;
 const PLAYER_BRAKE_DECELERATION = 6400;
 const PLAYER_COAST_RECENTER = 1800;
 const OFFROAD_SPEED_FACTOR = 0.82;
+const LAP_TIMER_START_SECONDS = 30;
+const START_LINE_INTERVAL_SEGMENTS = 300 * 3;
+const START_LINE_SEGMENT_OFFSET = 200;
 const UI_MESSAGE_TEXT = {
   menu: "Press Enter to Start",
   paused: "Paused - Press Escape to Resume",
@@ -57,6 +61,7 @@ const game = {
   backgroundShift: 0,
   pickupMessageText: "",
   pickupMessageTime: 0,
+  lapTimerSeconds: LAP_TIMER_START_SECONDS,
   player: createPlayer(),
   collectibles: createCollectibles(),
 };
@@ -112,6 +117,47 @@ function formatScore(score) {
   return String(score).padStart(6, "0");
 }
 
+function formatLapTimer(seconds) {
+  const clampedSeconds = Math.max(0, Math.floor(seconds));
+  return String(clampedSeconds).padStart(2, "0");
+}
+
+function hasCrossedStartLine(previousRoadPosition, currentRoadPosition, wrappedTrack) {
+  const trackSegmentCount = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
+  const segmentOffset =
+    ((START_LINE_SEGMENT_OFFSET % START_LINE_INTERVAL_SEGMENTS)
+      + START_LINE_INTERVAL_SEGMENTS)
+    % START_LINE_INTERVAL_SEGMENTS;
+
+  for (
+    let segmentIndex = segmentOffset;
+    segmentIndex < trackSegmentCount;
+    segmentIndex += START_LINE_INTERVAL_SEGMENTS
+  ) {
+    const startLineRoadPosition = segmentIndex * SEGMENT_LENGTH;
+
+    if (!wrappedTrack) {
+      if (
+        previousRoadPosition < startLineRoadPosition
+        && currentRoadPosition >= startLineRoadPosition
+      ) {
+        return true;
+      }
+
+      continue;
+    }
+
+    if (
+      previousRoadPosition < startLineRoadPosition
+      || currentRoadPosition >= startLineRoadPosition
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function startGame() {
   game.score = 0;
   game.roadPosition = 0;
@@ -121,6 +167,7 @@ function startGame() {
   game.backgroundShift = 0;
   game.pickupMessageText = "";
   game.pickupMessageTime = 0;
+  game.lapTimerSeconds = LAP_TIMER_START_SECONDS;
   resetPlayer(game.player);
   resetCollectibles(game.collectibles);
   game.state = GAME_STATES.playing;
@@ -172,8 +219,17 @@ function update(deltaTime) {
   game.speed = clamp(game.speed, PLAYER_MIN_SPEED, maxAllowedSpeed);
   syncBackgroundMusicSpeed();
 
-  game.roadPosition =
-    (game.roadPosition + game.speed * deltaTime) % TRACK_LENGTH;
+  const previousRoadPosition = game.roadPosition;
+  const nextRoadPosition = previousRoadPosition + game.speed * deltaTime;
+  const wrappedTrack = nextRoadPosition >= TRACK_LENGTH;
+
+  game.roadPosition = nextRoadPosition % TRACK_LENGTH;
+  if (hasCrossedStartLine(previousRoadPosition, game.roadPosition, wrappedTrack)) {
+    game.lapTimerSeconds = LAP_TIMER_START_SECONDS;
+  } else {
+    game.lapTimerSeconds = Math.max(0, game.lapTimerSeconds - deltaTime);
+  }
+
   const roadCurve = getRoadCurveAt(game.roadPosition);
   game.backgroundShift +=
     roadCurve * game.speed * deltaTime * BACKGROUND_CURVE_SHIFT_FACTOR;
@@ -216,6 +272,7 @@ function update(deltaTime) {
 
 function syncUi() {
   scoreElement.textContent = formatScore(game.score);
+  lapTimerElement.textContent = formatLapTimer(game.lapTimerSeconds);
   messageElement.hidden = game.state === GAME_STATES.playing;
   messageElement.textContent = UI_MESSAGE_TEXT[game.state] ?? "";
   pickupMessageElement.hidden =

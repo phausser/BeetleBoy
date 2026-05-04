@@ -47,10 +47,11 @@ body {
   position: absolute;
   top: 16px;
   left: 16px;
+  right: 16px;
   display: flex;
+  justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  min-width: 172px;
   color: var(--hud-text);
   font-weight: 800;
   letter-spacing: 0;
@@ -59,6 +60,10 @@ body {
 }
 
 #score {
+  font-variant-numeric: tabular-nums;
+}
+
+#lap-timer {
   font-variant-numeric: tabular-nums;
 }
 
@@ -109,7 +114,7 @@ body {
   .hud {
     top: 10px;
     left: 10px;
-    min-width: 144px;
+    right: 10px;
     font-size: 14px;
   }
 

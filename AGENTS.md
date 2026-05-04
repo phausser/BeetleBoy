@@ -75,6 +75,7 @@ Zunaechst nicht bauen: Gegner, Sound, Highscore, Mobile-Steuerung, mehrere Strec
 - Strecke, Rendering, Input, Player, Collectibles und UI getrennt halten.
 - Platzhaltergrafiken sind fuer den MVP okay, solange Auto und Fahnen klar erkennbar sind.
 - Das aktuelle Auto nutzt `assets/images/buggy.png` als Sprite mit Alpha. Keinen rechteckigen Overlay oder Hintergrund ueber die Sprite-Bounding-Box zeichnen.
+- Beim Sprite-Rendering bleibt die Gameplay-Breite an `player.width` gekoppelt; die Render-Hoehe folgt dem nativen Seitenverhaeltnis des geladenen Sprites, damit ein Asset-Wechsel die sichtbare Breite nicht veraendert.
 - Fahrgefuehl: Grundgeschwindigkeit im Game-State halten, Strecke per `roadPosition` bewegen, Kurven duerfen das Auto leicht seitlich druecken.
 - Offroad vor Game Over erst als Effekt behandeln: leichter Speed-Drop, mehr Reibung und wackelndes Auto. Kein dunkles `fillRect()` ueber dem Auto verwenden.
 - Aktuelle Road-Werte: `SEGMENT_LENGTH = 150`, `DRAW_DISTANCE = 450`, `game.baseSpeed = 5000`.
