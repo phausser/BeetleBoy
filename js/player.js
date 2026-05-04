@@ -1,16 +1,16 @@
-const STEERING_TURN_RATE = 8.5;
-const STEERING_RETURN_RATE = 11;
-const STEERING_ACCELERATION = 7.7;
-const LATERAL_GRIP = 5.4;
+const STEERING_TURN_RATE = 10.2;
+const STEERING_RETURN_RATE = 12.2;
+const STEERING_ACCELERATION = 8.9;
+const LATERAL_GRIP = 5.85;
 const LATERAL_ROLLING_DRAG = 0.18;
 const PLAYER_MAX_SPEED = 2.55;
 const PLAYER_LIMIT = 1.18;
-const CURVE_FORCE = 1.28;
+const CURVE_FORCE = 0.98;
 const OFFROAD_STEERING_FACTOR = 0.44;
 const OFFROAD_GRIP_BONUS = 3.6;
-const LOW_SPEED_STEERING_FACTOR = 0.42;
-const CURVE_STEERING_PENALTY = 0.28;
-const MIN_CURVE_STEERING_AUTHORITY = 0.48;
+const LOW_SPEED_STEERING_FACTOR = 0.5;
+const CURVE_STEERING_PENALTY = 0.31;
+const MIN_CURVE_STEERING_AUTHORITY = 0.56;
 const WHEEL_ROTATION_FACTOR = 0.010;
 const FULL_ROTATION = Math.PI * 2;
 
@@ -86,7 +86,8 @@ export function updatePlayer(
     (1 - curveDifficulty) *
     offroadSteeringFactor;
   const curveAcceleration = -roadCurve * CURVE_FORCE * speedRatio * speedRatio;
-  const grip = LATERAL_GRIP + (player.isOffroad ? OFFROAD_GRIP_BONUS : 0);
+  const dynamicGrip = LATERAL_GRIP + (0.24 - speedRatio * 0.34);
+  const grip = Math.max(4.2, dynamicGrip) + (player.isOffroad ? OFFROAD_GRIP_BONUS : 0);
   const rollingDrag = LATERAL_ROLLING_DRAG * speedRatio;
 
   player.speedX = moveToward(player.speedX, 0, rollingDrag * deltaTime);

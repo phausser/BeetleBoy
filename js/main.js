@@ -38,12 +38,14 @@ const PICKUP_MESSAGE_RISE_PIXELS = 22;
 const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
 const MUSIC_MIN_PLAYBACK_RATE = 0.78;
 const MUSIC_MAX_PLAYBACK_RATE = 1.32;
-const PLAYER_MIN_SPEED = 2800;
+const PLAYER_MIN_SPEED = 1000;
 const PLAYER_BASE_SPEED = 5000;
 const PLAYER_MAX_SPEED = 8200;
-const PLAYER_ACCELERATION = 4200;
-const PLAYER_BRAKE_DECELERATION = 6400;
-const PLAYER_COAST_RECENTER = 1800;
+const PLAYER_ACCELERATION = 4100;
+const PLAYER_BRAKE_DECELERATION = 5400;
+const PLAYER_COAST_DECELERATION = 520;
+const CURVE_LOOKAHEAD_DISTANCE = SEGMENT_LENGTH * 1.5;
+const CURVE_LOOKAHEAD_BLEND = 0.34;
 const OFFROAD_SPEED_FACTOR = 0.82;
 const ROCK_STEERING_LOCK_DURATION = 0.52;
 const ROCK_THROW_LATERAL_SPEED = 1.125;
@@ -372,16 +374,20 @@ function update(deltaTime) {
   if (game.steeringLockTime > 0) {
     game.speed = 0;
   } else {
+    const speedRatio = clamp(
+      (game.speed - PLAYER_MIN_SPEED) / (PLAYER_MAX_SPEED - PLAYER_MIN_SPEED),
+      0,
+      1,
+    );
+
     if (input.up && !input.down) {
-      game.speed += PLAYER_ACCELERATION * deltaTime;
+      const accelerationStrength = 1 - speedRatio * 0.42;
+      game.speed += PLAYER_ACCELERATION * accelerationStrength * deltaTime;
     } else if (input.down && !input.up) {
-      game.speed -= PLAYER_BRAKE_DECELERATION * deltaTime;
+      const brakeStrength = 0.78 + speedRatio * 0.58;
+      game.speed -= PLAYER_BRAKE_DECELERATION * brakeStrength * deltaTime;
     } else {
-      game.speed = moveToward(
-        game.speed,
-        game.baseSpeed,
-        PLAYER_COAST_RECENTER * deltaTime,
-      );
+      game.speed -= PLAYER_COAST_DECELERATION * deltaTime;
     }
 
     const maxAllowedSpeed = game.player.isOffroad
@@ -427,6 +433,11 @@ function update(deltaTime) {
   }
 
   const roadCurve = getRoadCurveAt(game.roadPosition);
+  const lookaheadCurve = getRoadCurveAt(
+    game.roadPosition + CURVE_LOOKAHEAD_DISTANCE,
+  );
+  const blendedRoadCurve =
+    roadCurve + (lookaheadCurve - roadCurve) * CURVE_LOOKAHEAD_BLEND;
   game.backgroundShift +=
     roadCurve * game.speed * deltaTime * BACKGROUND_CURVE_SHIFT_FACTOR;
 
@@ -442,7 +453,7 @@ function update(deltaTime) {
     game.player,
     steeringInput,
     deltaTime,
-    roadCurve,
+    blendedRoadCurve,
     game.speed,
     game.baseSpeed,
   );
