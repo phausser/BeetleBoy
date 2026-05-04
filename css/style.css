@@ -16,7 +16,7 @@ body {
 
 body {
   margin: 0;
-  font-family: "Carter One", Arial, Helvetica, sans-serif;
+  font-family: "Slackey", Arial, Helvetica, sans-serif;
   background: var(--page-bg);
   color: var(--hud-text);
 }
@@ -73,7 +73,7 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(88%, 520px);
+  width: min(88%, 640px);
   transform: translate(-50%, -50%);
   color: #ffffff;
   font-size: 24px;

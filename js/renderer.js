@@ -8,11 +8,11 @@ import {
 
 const COLORS = {
   skyTop: "#2090ff",
-  skyBottom: "#7ad0ff",
+  skyBottom: "#abe0fd",
   grassLight: "#54c270",
   grassDark: "#44b260",
   distanceBrown: "#ff8844",
-  mountainFar: "#224499",
+  mountainFar: "#4466bb",
   mountainNear: "#113377",
   roadLight: "#7c7e80",
   roadDark: "#6c6e70",
@@ -24,9 +24,9 @@ const COLORS = {
   treeNeedleLight: "#47b648",
   treeNeedleDark: "#2f7f34",
   treeTrunk: "#6b4b2b",
-  flagPole: "#f4f4f4",
-  flagRed: "#ff315b",
-  flagYellow: "#ffe15a",
+  flagPole: "#FFD700",
+  flagRed: "#FFD700",
+  flagYellow: "#FFD700",
   car: "#ff426d",
   windshield: "#ffffff",
 };
@@ -35,7 +35,7 @@ const BACKGROUND_DIRECTION_LOOKAHEAD = 40;
 const START_STRIPE_THICKNESS = 1;
 const START_STRIPE_SEGMENT_OFFSET = 16;
 const TRACK_SEGMENT_COUNT = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
-const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 62;
+const COLLECTIBLE_DRAW_DISTANCE = SEGMENT_LENGTH * 198;
 const COLLECTIBLE_NEAR_CLIP_DISTANCE = SEGMENT_LENGTH;
 const MOUNTAIN_FAR_PARALLAX = 0.0008;
 const MOUNTAIN_NEAR_PARALLAX = 0.0028;
@@ -477,6 +477,8 @@ function drawRoad(context, canvas, projected) {
       drawPolygon(context, span.lanePoints, span.shadedLaneColor);
     }
   }
+
+  return { topSpanY, bottomSpanY };
 }
 
 function interpolateProjectedRoad(near, far, progress) {
@@ -527,48 +529,57 @@ function getCollectibleProjection(flag, projected, roadPosition, canvas) {
   };
 }
 
-function drawFlag(context, flagProjection) {
-  const poleHeight = 92 * flagProjection.scale;
-  const poleWidth = Math.max(1.4, 5 * flagProjection.scale);
-  const flagWidth = 48 * flagProjection.scale;
-  const flagHeight = 31 * flagProjection.scale;
+function drawFlag(context, flagProjection, elapsedTime) {
+  const poleHeight = 118 * flagProjection.scale;
+  const poleWidth = Math.max(2.2, 8 * flagProjection.scale);
+  const flagHeight = 32 * flagProjection.scale;
+  const flagWidth = flagHeight * 2;
   const baseX = flagProjection.x;
   const baseY = flagProjection.y;
   const topY = baseY - poleHeight;
+  const poleLeft = baseX - poleWidth * 0.5;
+  const poleRight = baseX + poleWidth * 0.5;
+  const windOffset = Math.sin(elapsedTime * 4.8) * flagHeight * 0.32;
+  const tipX = poleRight + flagWidth;
+  const tipY = topY + flagHeight * 0.5 + windOffset;
 
-  context.fillStyle = COLORS.flagPole;
-  context.fillRect(
-    baseX - poleWidth * 0.5,
-    topY,
-    poleWidth,
-    poleHeight,
-  );
+  const shadowRadiusX = poleWidth * 2.8;
+  const shadowRadiusY = poleWidth * 0.7;
+
+  context.save();
+  context.translate(baseX, baseY);
+  context.scale(1, shadowRadiusY / shadowRadiusX);
+  context.filter = "blur(6px)";
+  context.fillStyle = "rgba(8, 10, 14, 1)";
+  context.beginPath();
+  context.arc(0, 0, shadowRadiusX, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(baseX, baseY);
+  context.scale(1, shadowRadiusY / shadowRadiusX);
+  context.fillStyle = "rgba(8, 10, 14, 0.5)";
+  context.beginPath();
+  context.arc(0, 0, shadowRadiusX * 0.55, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 
   drawPolygon(
     context,
     [
-      { x: baseX + poleWidth * 0.5, y: topY },
-      { x: baseX + poleWidth * 0.5 + flagWidth, y: topY + flagHeight * 0.24 },
-      { x: baseX + poleWidth * 0.5, y: topY + flagHeight },
+      { x: poleLeft, y: baseY },
+      { x: poleRight, y: baseY },
+      { x: poleRight, y: topY + flagHeight },
+      { x: tipX, y: tipY },
+      { x: poleRight, y: topY },
+      { x: poleLeft, y: topY },
     ],
-    COLORS.flagRed,
-  );
-
-  drawPolygon(
-    context,
-    [
-      { x: baseX + poleWidth * 0.5, y: topY + flagHeight * 0.42 },
-      {
-        x: baseX + poleWidth * 0.5 + flagWidth * 0.54,
-        y: topY + flagHeight * 0.5,
-      },
-      { x: baseX + poleWidth * 0.5, y: topY + flagHeight * 0.66 },
-    ],
-    COLORS.flagYellow,
+    flagProjection.color,
   );
 }
 
-function drawCollectibles(context, canvas, projected, collectibles, roadPosition) {
+function drawCollectibles(context, canvas, projected, collectibles, roadPosition, elapsedTime, topSpanY, bottomSpanY) {
   const visibleFlags = [];
 
   for (const flag of collectibles) {
@@ -584,14 +595,24 @@ function drawCollectibles(context, canvas, projected, collectibles, roadPosition
     );
 
     if (flagProjection) {
-      visibleFlags.push(flagProjection);
+      const shadeFactor = getDistanceShadeFactor(
+        flagProjection.y,
+        topSpanY,
+        bottomSpanY,
+        ROAD_DISTANCE_SHADE_MIN,
+      );
+      const halfStrengthShadeFactor = shadeFactor * 0.75 + 0.25;
+      visibleFlags.push({
+        ...flagProjection,
+        color: shadeHexColor(flag.color, halfStrengthShadeFactor, COLORS.distanceBrown, 0.24),
+      });
     }
   }
 
   visibleFlags.sort((first, second) => first.y - second.y);
 
   for (const flagProjection of visibleFlags) {
-    drawFlag(context, flagProjection);
+    drawFlag(context, flagProjection, elapsedTime);
   }
 }
 
@@ -754,13 +775,16 @@ export function renderScene(context, canvas, game) {
 
   context.clearRect(0, 0, canvas.width, canvas.height);
   drawBackground(context, canvas, visibleSegments, game.backgroundShift);
-  drawRoad(context, canvas, projected);
+  const { topSpanY, bottomSpanY } = drawRoad(context, canvas, projected);
   drawCollectibles(
     context,
     canvas,
     projected,
     game.collectibles,
     game.roadPosition,
+    game.elapsedTime,
+    topSpanY,
+    bottomSpanY,
   );
   drawPlayer(context, canvas, game.player, game.elapsedTime, game.roadPosition);
 }
