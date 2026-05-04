@@ -1,5 +1,6 @@
 import { createInput } from "./input.js";
 import {
+  collideWithRocks,
   collectFlags,
   createCollectibles,
   resetCollectibles,
@@ -44,6 +45,8 @@ const PLAYER_ACCELERATION = 4200;
 const PLAYER_BRAKE_DECELERATION = 6400;
 const PLAYER_COAST_RECENTER = 1800;
 const OFFROAD_SPEED_FACTOR = 0.82;
+const ROCK_STEERING_LOCK_DURATION = 0.52;
+const ROCK_THROW_LATERAL_SPEED = 1.125;
 const LAP_TIMER_START_SECONDS = 30;
 const START_LINE_SEGMENT_OFFSET = 16;
 const UI_MESSAGE_TEXT = {
@@ -81,6 +84,7 @@ const game = {
   backgroundShift: 0,
   pickupMessageText: "",
   pickupMessageTime: 0,
+  steeringLockTime: 0,
   lapTimerSeconds: LAP_TIMER_START_SECONDS,
   player: createPlayer(),
   collectibles: createCollectibles(),
@@ -326,6 +330,7 @@ function startGame() {
   game.backgroundShift = 0;
   game.pickupMessageText = "";
   game.pickupMessageTime = 0;
+  game.steeringLockTime = 0;
   game.lapTimerSeconds = LAP_TIMER_START_SECONDS;
   resetPlayer(game.player);
   resetCollectibles(game.collectibles);
@@ -362,23 +367,29 @@ function update(deltaTime) {
   }
 
   game.elapsedTime += deltaTime;
+  game.steeringLockTime = Math.max(0, game.steeringLockTime - deltaTime);
 
-  if (input.up && !input.down) {
-    game.speed += PLAYER_ACCELERATION * deltaTime;
-  } else if (input.down && !input.up) {
-    game.speed -= PLAYER_BRAKE_DECELERATION * deltaTime;
+  if (game.steeringLockTime > 0) {
+    game.speed = 0;
   } else {
-    game.speed = moveToward(
-      game.speed,
-      game.baseSpeed,
-      PLAYER_COAST_RECENTER * deltaTime,
-    );
+    if (input.up && !input.down) {
+      game.speed += PLAYER_ACCELERATION * deltaTime;
+    } else if (input.down && !input.up) {
+      game.speed -= PLAYER_BRAKE_DECELERATION * deltaTime;
+    } else {
+      game.speed = moveToward(
+        game.speed,
+        game.baseSpeed,
+        PLAYER_COAST_RECENTER * deltaTime,
+      );
+    }
+
+    const maxAllowedSpeed = game.player.isOffroad
+      ? PLAYER_MAX_SPEED * OFFROAD_SPEED_FACTOR
+      : PLAYER_MAX_SPEED;
+    game.speed = clamp(game.speed, PLAYER_MIN_SPEED, maxAllowedSpeed);
   }
 
-  const maxAllowedSpeed = game.player.isOffroad
-    ? PLAYER_MAX_SPEED * OFFROAD_SPEED_FACTOR
-    : PLAYER_MAX_SPEED;
-  game.speed = clamp(game.speed, PLAYER_MIN_SPEED, maxAllowedSpeed);
   syncBackgroundMusicSpeed();
 
   const previousRoadPosition = game.roadPosition;
@@ -399,12 +410,37 @@ function update(deltaTime) {
     }
   }
 
+  const rockHit = collideWithRocks(
+    game.collectibles,
+    game.player,
+    game.roadPosition,
+  );
+
+  if (rockHit.hitCount > 0) {
+    game.speed = 0;
+    game.player.speedX = ROCK_THROW_LATERAL_SPEED * rockHit.direction;
+    game.player.steering = 0;
+    game.steeringLockTime = Math.max(
+      game.steeringLockTime,
+      ROCK_STEERING_LOCK_DURATION,
+    );
+  }
+
   const roadCurve = getRoadCurveAt(game.roadPosition);
   game.backgroundShift +=
     roadCurve * game.speed * deltaTime * BACKGROUND_CURVE_SHIFT_FACTOR;
+
+  const steeringInput = game.steeringLockTime > 0
+    ? {
+      ...input,
+      left: false,
+      right: false,
+    }
+    : input;
+
   updatePlayer(
     game.player,
-    input,
+    steeringInput,
     deltaTime,
     roadCurve,
     game.speed,
