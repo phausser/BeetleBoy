@@ -30,7 +30,8 @@ const GAME_STATES = {
 };
 const GAMEOVER_OFFROAD_LIMIT = 1.1;
 const GAMEOVER_OFFROAD_DURATION = 0.85;
-const PICKUP_MESSAGE_DURATION = 0.7;
+const PICKUP_MESSAGE_DURATION = 1;
+const PICKUP_MESSAGE_RISE_PIXELS = 22;
 const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
 const MUSIC_MIN_PLAYBACK_RATE = 0.78;
 const MUSIC_MAX_PLAYBACK_RATE = 1.32;
@@ -265,9 +266,21 @@ function syncUi() {
   lapTimerElement.textContent = formatLapTimer(game.lapTimerSeconds);
   messageElement.hidden = game.state === GAME_STATES.playing;
   messageElement.textContent = UI_MESSAGE_TEXT[game.state] ?? "";
-  pickupMessageElement.hidden =
-    game.state !== GAME_STATES.playing || game.pickupMessageTime <= 0;
+  const isPickupMessageVisible =
+    game.state === GAME_STATES.playing && game.pickupMessageTime > 0;
+  pickupMessageElement.hidden = !isPickupMessageVisible;
   pickupMessageElement.textContent = game.pickupMessageText;
+
+  if (!isPickupMessageVisible) {
+    pickupMessageElement.style.opacity = "";
+    pickupMessageElement.style.transform = "";
+    return;
+  }
+
+  const pickupProgress = 1 - game.pickupMessageTime / PICKUP_MESSAGE_DURATION;
+  const pickupOffsetY = -pickupProgress * PICKUP_MESSAGE_RISE_PIXELS;
+  pickupMessageElement.style.opacity = String(1 - pickupProgress);
+  pickupMessageElement.style.transform = `translateY(${pickupOffsetY}px)`;
 }
 
 function render() {

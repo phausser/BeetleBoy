@@ -64,6 +64,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.score-group {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+}
+
 #lap-timer {
   font-size: 32px;
   font-variant-numeric: tabular-nums;
@@ -86,13 +92,15 @@ body {
 
 .pickup-message {
   position: absolute;
-  top: 74px;
-  left: 16px;
+  top: 8px;
+  left: calc(100% + 10px);
   color: #ffffff;
   font-size: 16px;
   font-weight: 800;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
   text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 @keyframes blink {
@@ -125,8 +133,8 @@ body {
   }
 
   .pickup-message {
-    top: 32px;
-    left: 64px;
+    top: -5px;
+    left: calc(100% + 8px);
     font-size: 13px;
   }
 }

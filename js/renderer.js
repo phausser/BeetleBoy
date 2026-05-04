@@ -756,17 +756,6 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
 
     return;
   }
-
-  drawPolygon(
-    context,
-    [
-      { x: carX + 12 + lean + shake, y: carY + carHeight },
-      { x: carX + carWidth - 12 + lean + shake, y: carY + carHeight },
-      { x: carX + carWidth - 21 - lean + shake, y: carY + 10 },
-      { x: carX + 21 - lean + shake, y: carY + 10 },
-    ],
-    COLORS.car,
-  );
 }
 
 export function renderScene(context, canvas, game) {

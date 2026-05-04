@@ -15,10 +15,12 @@
       <canvas id="game-canvas" width="960" height="540" aria-label="Game screen"></canvas>
 
       <div class="hud" aria-live="polite">
-        <span id="score">000000</span>
+        <div class="score-group">
+          <span id="score">000000</span>
+          <span id="pickup-message" class="pickup-message" hidden>+100</span>
+        </div>
         <span id="lap-timer">30</span>
       </div>
-      <div id="pickup-message" class="pickup-message" hidden>+100</div>
 
       <div id="game-message" class="game-message">
         Press Enter to Start
