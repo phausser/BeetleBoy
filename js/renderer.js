@@ -144,16 +144,17 @@ function drawMountainLayer(
   context,
   offset,
   baseY,
-  width,
+  coverageWidth,
   sideRatios,
   color,
+  sizeReferenceWidth = coverageWidth,
 ) {
-  const sideLengths = sideRatios.map((sideRatio) => sideRatio * width);
+  const sideLengths = sideRatios.map((sideRatio) => sideRatio * sizeReferenceWidth);
   const tileWidth = sideLengths.reduce((sum, sideLength) => sum + sideLength, 0);
   const wrappedOffset = ((offset % tileWidth) + tileWidth) % tileWidth;
   let mountainX = -wrappedOffset - tileWidth;
 
-  while (mountainX < width + tileWidth) {
+  while (mountainX < coverageWidth + tileWidth) {
     for (const sideLength of sideLengths) {
       drawEquilateralMountain(
         context,
@@ -323,7 +324,7 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   const nearParallax = -backgroundShift * MOUNTAIN_NEAR_PARALLAX;
   const farDirectionOffset = roadDirection * width * 0.043;
   const nearDirectionOffset = roadDirection * width * 0.058;
-  const mountainBaseY = horizon;
+  const normalizedMountainWidth = 960;
   const sky = context.createLinearGradient(0, 0, 0, horizon);
 
   sky.addColorStop(0, COLORS.skyTop);
@@ -334,18 +335,20 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   drawMountainLayer(
     context,
     farParallax + farDirectionOffset,
-    mountainBaseY,
+    horizon,
     width,
     MOUNTAIN_FAR_SIDE_RATIOS,
     COLORS.mountainFar,
+    normalizedMountainWidth,
   );
   drawMountainLayer(
     context,
     nearParallax + nearDirectionOffset,
-    mountainBaseY,
+    horizon,
     width,
     MOUNTAIN_NEAR_SIDE_RATIOS,
     COLORS.mountainNear,
+    normalizedMountainWidth,
   );
 
   const horizonGrassColor = shadeHexColor(
@@ -362,7 +365,9 @@ function projectRoad(visibleSegments, canvas) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
   const roadArea = height * 0.84;
-  const screenBottom = height + 80;
+  // screenBottom extends beyond visible area to prevent background gap at large viewports.
+  // Buffer is proportional to viewport height (approximately 14.8% of height for 540px baseline).
+  const screenBottom = height * 1.148;
   const projected = [];
   let lateralOffset = 0;
   let curveSpeed = 0;
@@ -845,8 +850,9 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const shadowCenterY = carY + carHeight * 0.95;
   const shadowCoreRadiusX = carWidth * 0.48;
   const shadowCoreRadiusY = carHeight * 0.15;
-  const shadowSoftRadiusX = shadowCoreRadiusX + 25;
-  const shadowSoftRadiusY = shadowCoreRadiusY + 5;
+  // Shadow soft radius is proportional to car dimensions for consistent appearance at all scales.
+  const shadowSoftRadiusX = shadowCoreRadiusX + carWidth * 0.245;
+  const shadowSoftRadiusY = shadowCoreRadiusY + carHeight * 0.062;
 
   context.save();
   context.translate(shadowCenterX, shadowCenterY);
@@ -882,16 +888,25 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   }
 }
 
-export function renderScene(context, canvas, game) {
+export function renderScene(context, canvas, game, viewportState) {
+  const dpr = viewportState?.dpr || 1;
+  const logicalWidth = viewportState?.width || (canvas.width / dpr);
+  const logicalHeight = viewportState?.height || (canvas.height / dpr);
+  const logicalCanvas = { width: logicalWidth, height: logicalHeight };
   const visibleSegments = getVisibleSegments(game.roadPosition);
-  const projected = projectRoad(visibleSegments, canvas);
+  const projected = projectRoad(visibleSegments, logicalCanvas);
 
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  drawBackground(context, canvas, visibleSegments, game.backgroundShift);
-  const { topSpanY, bottomSpanY } = drawRoad(context, canvas, projected);
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  context.clearRect(0, 0, logicalWidth, logicalHeight);
+  drawBackground(context, logicalCanvas, visibleSegments, game.backgroundShift);
+  const { topSpanY, bottomSpanY } = drawRoad(context, logicalCanvas, projected);
   drawCollectibles(
     context,
-    canvas,
+    logicalCanvas,
     projected,
     game.collectibles,
     game.roadPosition,
@@ -899,5 +914,7 @@ export function renderScene(context, canvas, game) {
     topSpanY,
     bottomSpanY,
   );
-  drawPlayer(context, canvas, game.player, game.elapsedTime, game.roadPosition);
+  drawPlayer(context, logicalCanvas, game.player, game.elapsedTime, game.roadPosition);
+
+  context.restore();
 }

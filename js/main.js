@@ -11,6 +11,7 @@ import { SEGMENT_LENGTH, TRACK_LENGTH, getRoadCurveAt } from "./road.js";
 import { renderScene } from "./renderer.js";
 
 const canvas = document.querySelector("#game-canvas");
+const gameFrame = document.querySelector(".game-frame");
 const scoreElement = document.querySelector("#score");
 const lapTimerElement = document.querySelector("#lap-timer");
 const messageElement = document.querySelector("#game-message");
@@ -20,10 +21,69 @@ const input = createInput();
 const backgroundMusic = new Audio("assets/audio/sunbuggy-sprint.mp3");
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
-if (!canvas || !context || !scoreElement || !lapTimerElement || !messageElement || !pickupMessageElement) {
+const BASE_VIEWPORT_WIDTH = 960;
+const BASE_VIEWPORT_HEIGHT = 540;
+
+// Viewport state for responsive fullscreen rendering
+let viewportState = {
+  width: BASE_VIEWPORT_WIDTH,
+  height: BASE_VIEWPORT_HEIGHT,
+  scale: 1,
+  dpr: window.devicePixelRatio || 1,
+};
+
+if (!canvas || !context || !scoreElement || !lapTimerElement || !messageElement || !pickupMessageElement || !gameFrame) {
   throw new Error("Flag Rush Racer could not find its required DOM elements.");
 }
 
+/**
+ * Calculate and apply viewport sizing for fullscreen, fit-height rendering.
+ * Road and sky always remain fully visible (no vertical clipping).
+ * Horizontal width expands to show more landscape/mountains at wider aspect ratios.
+ * DPR is factored in to ensure sharp rendering on high-DPI displays.
+ */
+function setupViewport() {
+  const dpr = window.devicePixelRatio || 1;
+  const windowWidth = window.innerWidth;
+  const windowHeight = window.innerHeight;
+
+  // Scale based on height: this ensures road and sky are always fully visible.
+  const heightScale = windowHeight / BASE_VIEWPORT_HEIGHT;
+
+  // Canvas uses full window dimensions (physical size with DPR).
+  const physicalWidth = Math.round(windowWidth * dpr);
+  const physicalHeight = Math.round(windowHeight * dpr);
+
+  canvas.width = physicalWidth;
+  canvas.height = physicalHeight;
+  canvas.style.width = `${windowWidth}px`;
+  canvas.style.height = `${windowHeight}px`;
+
+  // Update viewport state for rendering.
+  // logicalWidth and logicalHeight are the dimensions the renderer will use
+  // (after DPR scaling is applied by context.scale in renderScene).
+  viewportState = {
+    width: windowWidth,
+    height: windowHeight,
+    scale: heightScale,
+    dpr: dpr,
+  };
+
+  return viewportState;
+}
+
+/**
+ * Apply CSS layout for fullscreen fit-height rendering.
+ * Canvas is displayed at full viewport size without transforms.
+ */
+function applyViewportLayout() {
+  gameFrame.style.width = "100vw";
+  gameFrame.style.height = "100vh";
+  gameFrame.style.transform = "none";
+  gameFrame.style.position = "fixed";
+  gameFrame.style.top = "0";
+  gameFrame.style.left = "0";
+}
 const MAX_DELTA_TIME = 0.05;
 const GAME_STATES = {
   menu: "menu",
@@ -34,7 +94,7 @@ const GAME_STATES = {
 const GAMEOVER_OFFROAD_LIMIT = 1.1;
 const GAMEOVER_OFFROAD_DURATION = 0.85;
 const PICKUP_MESSAGE_DURATION = 1;
-const PICKUP_MESSAGE_RISE_PIXELS = 22;
+const PICKUP_MESSAGE_RISE_SCALE = 0.04;
 const BACKGROUND_CURVE_SHIFT_FACTOR = 0.82;
 const MUSIC_MIN_PLAYBACK_RATE = 0.78;
 const MUSIC_MAX_PLAYBACK_RATE = 1.32;
@@ -639,13 +699,14 @@ function syncUi() {
   }
 
   const pickupProgress = 1 - game.pickupMessageTime / PICKUP_MESSAGE_DURATION;
-  const pickupOffsetY = -pickupProgress * PICKUP_MESSAGE_RISE_PIXELS;
+  const pickupRisePixels = viewportState.height * PICKUP_MESSAGE_RISE_SCALE;
+  const pickupOffsetY = -pickupProgress * pickupRisePixels;
   pickupMessageElement.style.opacity = String(1 - pickupProgress);
   pickupMessageElement.style.transform = `translateY(${pickupOffsetY}px)`;
 }
 
 function render() {
-  renderScene(context, canvas, game);
+  renderScene(context, canvas, game, viewportState);
   syncUi();
 }
 
@@ -674,6 +735,15 @@ document.addEventListener("keydown", (event) => {
   ) {
     startGame();
   }
+});
+
+// Initialize viewport and listen for resize events.
+setupViewport();
+applyViewportLayout();
+
+window.addEventListener("resize", () => {
+  setupViewport();
+  applyViewportLayout();
 });
 
 render();
