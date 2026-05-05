@@ -655,7 +655,7 @@ function drawRock(context, collectibleProjection, animationState = null) {
   context.fill();
   context.restore();
 
-  context.strokeStyle = "#000000";
+  context.strokeStyle = "#222222";
   context.lineWidth = Math.max(0.8, radius * 0.08);
   context.beginPath();
   context.moveTo(centerX - radius * 0.943, baseY);
