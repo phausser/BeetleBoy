@@ -363,7 +363,7 @@ function drawBackground(context, canvas, visibleSegments, backgroundShift) {
   context.fillRect(0, horizon, width, height - horizon);
 }
 
-function projectRoad(visibleSegments, canvas) {
+function projectRoad(visibleSegments, canvas, playerRoadX) {
   const { width, height } = canvas;
   const horizon = height * 0.44;
   const roadArea = height * 0.84;
@@ -379,10 +379,11 @@ function projectRoad(visibleSegments, canvas) {
     const roadHalfWidth = REFERENCE_SCENE_WIDTH * 0.52 * perspective;
     const rumbleWidth = REFERENCE_SCENE_WIDTH * 0.075 * perspective;
     const laneWidth = REFERENCE_SCENE_WIDTH * 0.024 * perspective;
+    const playerCameraOffset = -playerRoadX * roadHalfWidth;
     const projectedY =
       horizon + roadArea * perspective - item.segment.elevation * perspective;
     const y = item.step === 0 ? Math.max(projectedY, screenBottom) : projectedY;
-    const centerX = width * 0.5 + lateralOffset * perspective;
+    const centerX = width * 0.5 + lateralOffset * perspective + playerCameraOffset;
 
     projected.push({
       color: item.segment.color,
@@ -840,16 +841,15 @@ function drawPlayerWheelTreads(
 
 function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const { width } = canvas;
-  const roadCenterX = width * 0.5;
-  const roadHalfWidth = REFERENCE_SCENE_WIDTH * 0.36;
+  const playerCenterX = width * 0.5;
   const { carWidth, carHeight } = getPlayerRenderSize(player);
-  const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
+  const carX = playerCenterX - carWidth * 0.5;
   const carY = getPlayerRoadY(canvas, roadPosition) - carHeight;
-  const lean = -player.steering * 8;
-  const shake = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
-  const spriteX = carX + lean + shake;
+  const shakeY = player.isOffroad ? Math.sin(elapsedTime * 55) * 2 : 0;
+  const spriteX = carX;
+  const spriteY = carY + shakeY;
   const shadowCenterX = spriteX + carWidth * 0.5;
-  const shadowCenterY = carY + carHeight * 0.95;
+  const shadowCenterY = spriteY + carHeight * 0.95;
   const shadowCoreRadiusX = carWidth * 0.48;
   const shadowCoreRadiusY = carHeight * 0.15;
   // Shadow soft radius is proportional to car dimensions for consistent appearance at all scales.
@@ -876,11 +876,11 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   context.restore();
 
   if (isPlayerSpriteLoaded) {
-    context.drawImage(PLAYER_SPRITE, spriteX, carY, carWidth, carHeight);
+    context.drawImage(PLAYER_SPRITE, spriteX, spriteY, carWidth, carHeight);
     drawPlayerWheelTreads(
       context,
       spriteX,
-      carY,
+      spriteY,
       carWidth,
       carHeight,
       player.wheelRotation,
@@ -898,7 +898,7 @@ export function renderScene(context, canvas, game, viewportState) {
   const sceneWidth = viewportWidth / sceneScale;
   const logicalCanvas = { width: sceneWidth, height: REFERENCE_SCENE_HEIGHT };
   const visibleSegments = getVisibleSegments(game.roadPosition);
-  const projected = projectRoad(visibleSegments, logicalCanvas);
+  const projected = projectRoad(visibleSegments, logicalCanvas, game.player.x);
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);

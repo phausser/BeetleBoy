@@ -250,7 +250,8 @@ Player-State:
 Verhalten:
 - Das Fahrzeug startet bei `x = 0` in der Straßenmitte.
 - `x` ist eine relative Straßenposition: `0` Mitte, `-1` linker Rand, `1` rechter Rand.
-- Für Offroad darf das Fahrzeug leicht über den Rand hinaus, bleibt aber sichtbar.
+- Das Fahrzeug bleibt horizontal auf der Bildschirmmitte; `x` verschiebt die Straße perspektivisch unter dem Auto.
+- Für Offroad darf `x` leicht über den Rand hinaus, das Fahrzeug bleibt aber sichtbar.
 - Links/Rechts steuert horizontal.
 - Kurven drücken das Auto dezent seitlich.
 - Das Auto folgt visuell der nahen Fahrbahnhöhe.
