@@ -54,6 +54,8 @@ const FLAG_PICKUP_RISE_PIXELS = 100;
 const FLAG_PICKUP_END_SCALE = 1 / 2;
 const ROCK_BASE_RADIUS = 90;
 const ROCK_MIN_RADIUS = 2.4;
+const REFERENCE_SCENE_WIDTH = 960;
+const REFERENCE_SCENE_HEIGHT = 540;
 const PLAYER_BASE_Y_RATIO = 0.87;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
@@ -374,9 +376,9 @@ function projectRoad(visibleSegments, canvas) {
 
   for (const item of visibleSegments) {
     const perspective = 1 / (1 + item.depth * 0.105);
-    const roadHalfWidth = width * 0.52 * perspective;
-    const rumbleWidth = width * 0.075 * perspective;
-    const laneWidth = width * 0.024 * perspective;
+    const roadHalfWidth = REFERENCE_SCENE_WIDTH * 0.52 * perspective;
+    const rumbleWidth = REFERENCE_SCENE_WIDTH * 0.075 * perspective;
+    const laneWidth = REFERENCE_SCENE_WIDTH * 0.024 * perspective;
     const projectedY =
       horizon + roadArea * perspective - item.segment.elevation * perspective;
     const y = item.step === 0 ? Math.max(projectedY, screenBottom) : projectedY;
@@ -535,7 +537,7 @@ function getCollectibleProjection(collectible, projected, roadPosition, canvas) 
   // segment-boundary jump caused by segmentPercent wrapping in projected[].
   const continuousDepth = Math.max(0.2, distanceAhead / SEGMENT_LENGTH);
   const perspective = 1 / (1 + continuousDepth * COLLECTIBLE_PERSPECTIVE_FACTOR);
-  const roadHalfWidth = canvas.width * 0.52 * perspective;
+  const roadHalfWidth = REFERENCE_SCENE_WIDTH * 0.52 * perspective;
   const horizon = canvas.height * COLLECTIBLE_HORIZON_RATIO;
   const roadArea = canvas.height * COLLECTIBLE_ROAD_AREA_RATIO;
   const elevation = getRoadElevationAt(roadPosition + distanceAhead);
@@ -837,9 +839,9 @@ function drawPlayerWheelTreads(
 }
 
 function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
-  const { width, height } = canvas;
+  const { width } = canvas;
   const roadCenterX = width * 0.5;
-  const roadHalfWidth = width * 0.36;
+  const roadHalfWidth = REFERENCE_SCENE_WIDTH * 0.36;
   const { carWidth, carHeight } = getPlayerRenderSize(player);
   const carX = roadCenterX + player.x * roadHalfWidth - carWidth * 0.5;
   const carY = getPlayerRoadY(canvas, roadPosition) - carHeight;
@@ -890,18 +892,20 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
 
 export function renderScene(context, canvas, game, viewportState) {
   const dpr = viewportState?.dpr || 1;
-  const logicalWidth = viewportState?.width || (canvas.width / dpr);
-  const logicalHeight = viewportState?.height || (canvas.height / dpr);
-  const logicalCanvas = { width: logicalWidth, height: logicalHeight };
+  const viewportWidth = viewportState?.width || (canvas.width / dpr);
+  const viewportHeight = viewportState?.height || (canvas.height / dpr);
+  const sceneScale = viewportState?.scale || viewportHeight / REFERENCE_SCENE_HEIGHT;
+  const sceneWidth = viewportWidth / sceneScale;
+  const logicalCanvas = { width: sceneWidth, height: REFERENCE_SCENE_HEIGHT };
   const visibleSegments = getVisibleSegments(game.roadPosition);
   const projected = projectRoad(visibleSegments, logicalCanvas);
 
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  context.setTransform(dpr * sceneScale, 0, 0, dpr * sceneScale, 0, 0);
 
-  context.clearRect(0, 0, logicalWidth, logicalHeight);
+  context.clearRect(0, 0, logicalCanvas.width, logicalCanvas.height);
   drawBackground(context, logicalCanvas, visibleSegments, game.backgroundShift);
   const { topSpanY, bottomSpanY } = drawRoad(context, logicalCanvas, projected);
   drawCollectibles(
