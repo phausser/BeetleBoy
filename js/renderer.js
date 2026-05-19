@@ -60,10 +60,17 @@ const PLAYER_BASE_Y_RATIO = 0.87;
 const PLAYER_ROAD_HEIGHT_SCALE = 0.72;
 const PLAYER_SPRITE = new Image();
 let isPlayerSpriteLoaded = false;
+const ROCK_SPRITE = new Image();
+let isRockSpriteLoaded = false;
 
 PLAYER_SPRITE.src = "assets/images/buggy.png";
 PLAYER_SPRITE.addEventListener("load", () => {
   isPlayerSpriteLoaded = true;
+});
+
+ROCK_SPRITE.src = "assets/images/rock.png";
+ROCK_SPRITE.addEventListener("load", () => {
+  isRockSpriteLoaded = true;
 });
 
 function clamp(value, minValue, maxValue) {
@@ -621,54 +628,27 @@ function drawRock(context, collectibleProjection, animationState = null) {
   );
   const baseY = collectibleProjection.y;
   const centerX = collectibleProjection.x;
-  const centerY = baseY - radius / 3;
   const shadowRadiusX = radius * 0.95;
   const shadowRadiusY = radius * 0.24;
-  const clipTopY = centerY - radius;
-  const clipBottomY = baseY;
 
   context.save();
+  context.globalAlpha = animationState?.opacity ?? 1;
 
   context.save();
-  context.translate(centerX, baseY);
+  context.translate(centerX, baseY + radius * 0.1);
   context.scale(1, shadowRadiusY / shadowRadiusX);
   context.filter = "blur(5px)";
-  context.fillStyle = "rgba(8, 10, 14, 0.72)";
+  context.fillStyle = "rgba(8, 10, 14, 0.8)";
   context.beginPath();
   context.arc(0, 0, shadowRadiusX, 0, Math.PI * 2);
   context.fill();
   context.restore();
 
-  context.save();
-  context.beginPath();
-  context.rect(centerX - radius, clipTopY, radius * 2, clipBottomY - clipTopY);
-  context.clip();
-
-  const highlightX = centerX - radius * 0.5;
-  const highlightY = centerY - radius * 0.5;
-  const rockGradient = context.createRadialGradient(
-    highlightX,
-    highlightY,
-    0,
-    highlightX,
-    highlightY,
-    radius * 1.65,
-  );
-  rockGradient.addColorStop(0, "#555555");
-  rockGradient.addColorStop(1, "#222222");
-
-  context.fillStyle = rockGradient;
-  context.beginPath();
-  context.arc(centerX, centerY, radius, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
-
-  context.strokeStyle = "#222222";
-  context.lineWidth = Math.max(0.8, radius * 0.08);
-  context.beginPath();
-  context.moveTo(centerX - radius * 0.943, baseY);
-  context.lineTo(centerX + radius * 0.943, baseY);
-  context.stroke();
+  if (isRockSpriteLoaded && ROCK_SPRITE.naturalWidth > 0) {
+    const spriteWidth = radius * 2;
+    const spriteHeight = spriteWidth * (ROCK_SPRITE.naturalHeight / ROCK_SPRITE.naturalWidth);
+    context.drawImage(ROCK_SPRITE, centerX - spriteWidth * 0.5, baseY - spriteHeight, spriteWidth, spriteHeight);
+  }
 
   context.restore();
 }
@@ -757,86 +737,17 @@ function getPlayerRoadY(canvas, roadPosition) {
 function getPlayerRenderSize(player) {
   const carWidth = player.width;
 
-  if (!isPlayerSpriteLoaded || PLAYER_SPRITE.naturalWidth === 0) {
+  if (isPlayerSpriteLoaded && PLAYER_SPRITE.naturalWidth > 0) {
     return {
       carWidth,
-      carHeight: player.height,
+      carHeight: carWidth * (PLAYER_SPRITE.naturalHeight / PLAYER_SPRITE.naturalWidth),
     };
   }
 
   return {
     carWidth,
-    carHeight: carWidth * (PLAYER_SPRITE.naturalHeight / PLAYER_SPRITE.naturalWidth),
+    carHeight: player.height,
   };
-}
-
-function drawWheelTreadMotion(
-  context,
-  centerX,
-  centerY,
-  radiusX,
-  radiusY,
-  rotation,
-) {
-  const rotationProgress = (rotation / (Math.PI * 2)) % 1;
-
-  context.save();
-  context.translate(centerX, centerY);
-  context.beginPath();
-  context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
-  context.clip();
-  context.lineCap = "round";
-  context.strokeStyle = "rgba(10, 10, 1, 0.66)";
-  context.lineWidth = 3.0;
-
-  for (let treadIndex = 0; treadIndex < 6; treadIndex += 1) {
-    const treadProgress = (treadIndex / 6 + rotationProgress) % 1;
-    const treadY = (treadProgress - 0.5) * radiusY * 2.25;
-    const widthFactor = Math.sqrt(
-      Math.max(0, 1 - (treadY / radiusY) * (treadY / radiusY)),
-    );
-    const treadHalfWidth = radiusX * (0.26 + widthFactor * 0.56);
-
-    context.globalAlpha = 0.28 + widthFactor * 0.62;
-    context.beginPath();
-    context.moveTo(-treadHalfWidth, treadY);
-    context.lineTo(treadHalfWidth, treadY);
-    context.stroke();
-  }
-
-  context.restore();
-}
-
-function drawPlayerWheelTreads(
-  context,
-  spriteX,
-  carY,
-  carWidth,
-  carHeight,
-  rotation,
-) {
-  const wheelRadiusX = carWidth * 0.085;
-  const wheelRadiusY = carHeight * 0.22;
-  const wheelY = carY + carHeight * 0.80;
-  const leftWheelX = spriteX + carWidth * 0.095;
-  const rightWheelX = spriteX + carWidth * 0.895;
-
-  drawWheelTreadMotion(
-    context,
-    leftWheelX,
-    wheelY,
-    wheelRadiusX,
-    wheelRadiusY,
-    rotation,
-  );
-  drawWheelTreadMotion(
-    context,
-    rightWheelX,
-    wheelY,
-    wheelRadiusX,
-    wheelRadiusY,
-    rotation,
-  );
 }
 
 function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
@@ -850,16 +761,16 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   const spriteY = carY + shakeY;
   const shadowCenterX = spriteX + carWidth * 0.5;
   const shadowCenterY = spriteY + carHeight * 0.95;
-  const shadowCoreRadiusX = carWidth * 0.48;
-  const shadowCoreRadiusY = carHeight * 0.15;
+  const shadowCoreRadiusX = carWidth * 0.36;
+  const shadowCoreRadiusY = carHeight * 0.10;
   // Shadow soft radius is proportional to car dimensions for consistent appearance at all scales.
-  const shadowSoftRadiusX = shadowCoreRadiusX + carWidth * 0.245;
-  const shadowSoftRadiusY = shadowCoreRadiusY + carHeight * 0.062;
+  const shadowSoftRadiusX = shadowCoreRadiusX + carWidth * 0.16;
+  const shadowSoftRadiusY = shadowCoreRadiusY + carHeight * 0.042;
 
   context.save();
   context.translate(shadowCenterX, shadowCenterY);
   context.scale(1, shadowSoftRadiusY / shadowSoftRadiusX);
-  context.filter = "blur(35px)";
+  context.filter = "blur(28px)";
   context.fillStyle = "rgba(8, 10, 14, 1)";
   context.beginPath();
   context.arc(0, 0, shadowSoftRadiusX, 0, Math.PI * 2);
@@ -869,7 +780,7 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
   context.save();
   context.translate(shadowCenterX, shadowCenterY);
   context.scale(1, shadowCoreRadiusY / shadowCoreRadiusX);
-  context.fillStyle = "rgba(8, 10, 14, 0.5)";
+  context.fillStyle = "rgba(8, 10, 14, 0.2)";
   context.beginPath();
   context.arc(0, 0, shadowCoreRadiusX, 0, Math.PI * 2);
   context.fill();
@@ -877,14 +788,6 @@ function drawPlayer(context, canvas, player, elapsedTime, roadPosition) {
 
   if (isPlayerSpriteLoaded) {
     context.drawImage(PLAYER_SPRITE, spriteX, spriteY, carWidth, carHeight);
-    drawPlayerWheelTreads(
-      context,
-      spriteX,
-      spriteY,
-      carWidth,
-      carHeight,
-      player.wheelRotation,
-    );
 
     return;
   }
