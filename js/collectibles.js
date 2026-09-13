@@ -1,19 +1,46 @@
-import { SEGMENT_LENGTH, TRACK_LENGTH, normalizeRoadPosition } from "./road.js";
+import {
+  projectRoad,
+  getCollectibleProjection,
+  getPlayerRoadY,
+  REFERENCE_SCENE_WIDTH,
+  REFERENCE_SCENE_HEIGHT,
+} from "./projection.js";
+import { SEGMENT_LENGTH, TRACK_LENGTH, normalizeRoadPosition, getVisibleSegments } from "./road.js";
 
 export const FLAG_SCORE = 100;
 export const FLAG_PICKUP_ANIMATION_DURATION = 0.6;
 
-const FLAG_PICKUP_DISTANCE = SEGMENT_LENGTH * 12.5;
-const FLAG_COLLISION_DISTANCE = SEGMENT_LENGTH * 0.78;
-const FLAG_COLLISION_RADIUS = 0.18;
-const PLAYER_COLLISION_DEPTH = SEGMENT_LENGTH * 0.24;
-const ROCK_COLLISION_DEPTH = SEGMENT_LENGTH * 0.39;
-const ROCK_COLLISION_RADIUS = 0.3;
 const ROCK_IMPACT_COOLDOWN = 0.85;
 
 const FLAG_SEGMENT_INTERVAL = 21;
 const FLAG_LANE_POSITIONS = [-0.5, 0, 0.5];
 const FLAG_COLORS = ["#e036be", "#ceff3d", "#2097ff"];
+
+const PLAYER_CONTACT_HALF_DEPTH = 18;
+const FLAG_CONTACT_RADIUS = 8;
+const ROCK_CONTACT_RADIUS = 90;
+
+function createCollisionView(player, roadPosition) {
+  const canvas = { width: REFERENCE_SCENE_WIDTH, height: REFERENCE_SCENE_HEIGHT };
+  return {
+    canvas,
+    projected: projectRoad(getVisibleSegments(roadPosition), canvas, player.x),
+    playerY: getPlayerRoadY(canvas, roadPosition) - 10,
+  };
+}
+
+function getCollectibleContact(collectible, player, roadPosition, view) {
+  const projection = getCollectibleProjection(collectible, view.projected, roadPosition, view.canvas);
+  if (!projection) return null;
+
+  const isRock = collectible.type === "rock";
+  const radius = (isRock ? ROCK_CONTACT_RADIUS : FLAG_CONTACT_RADIUS) * projection.scale;
+  const halfDepth = PLAYER_CONTACT_HALF_DEPTH + (isRock ? radius * 0.24 : 0);
+  const sideDelta = view.canvas.width * 0.5 - projection.x;
+  const overlaps = Math.abs(sideDelta) <= player.width * 0.42 + radius
+    && Math.abs(projection.y - view.playerY) <= halfDepth;
+  return overlaps ? { sideDelta } : null;
+}
 
 function buildCollectibleLayout() {
   const totalSegments = Math.floor(TRACK_LENGTH / SEGMENT_LENGTH);
@@ -78,7 +105,7 @@ export function updateCollectibleAnimations(collectibles, deltaTime, roadPositio
       collectible.worldPosition - roadPosition,
     );
     const hasPlayerPassedFlag =
-      distanceFromPlayer > FLAG_PICKUP_DISTANCE + FLAG_COLLISION_DISTANCE;
+      distanceFromPlayer > TRACK_LENGTH / 2;
 
     if (!hasPlayerPassedFlag) {
       continue;
@@ -91,23 +118,14 @@ export function updateCollectibleAnimations(collectibles, deltaTime, roadPositio
 
 export function collectFlags(collectibles, player, roadPosition) {
   let collectedCount = 0;
+  const view = createCollisionView(player, roadPosition);
 
   for (const collectible of collectibles) {
     if (collectible.type !== "flag" || collectible.collected) {
       continue;
     }
 
-    const distanceFromPlayer = normalizeRoadPosition(
-      collectible.worldPosition - roadPosition,
-    );
-    const isNearPlayer =
-      Math.abs(distanceFromPlayer - FLAG_PICKUP_DISTANCE) <=
-      FLAG_COLLISION_DISTANCE;
-    const isAlignedWithPlayer =
-      Math.abs(collectible.roadX - player.x) <=
-      player.collisionRadius + FLAG_COLLISION_RADIUS;
-
-    if (isNearPlayer && isAlignedWithPlayer) {
+    if (getCollectibleContact(collectible, player, roadPosition, view)) {
       collectible.collected = true;
       collectible.pickupAnimationTime = FLAG_PICKUP_ANIMATION_DURATION;
       collectible.pickupRoadPosition = roadPosition;
@@ -121,34 +139,20 @@ export function collectFlags(collectibles, player, roadPosition) {
 export function collideWithRocks(collectibles, player, roadPosition) {
   let rockHitCount = 0;
   let sideDeltaSum = 0;
-  const playerLeftEdge = player.x - player.collisionRadius;
-  const playerRightEdge = player.x + player.collisionRadius;
-  const playerBackEdge = FLAG_PICKUP_DISTANCE - PLAYER_COLLISION_DEPTH;
-  const playerFrontEdge = FLAG_PICKUP_DISTANCE + PLAYER_COLLISION_DEPTH;
+  const view = createCollisionView(player, roadPosition);
 
   for (const collectible of collectibles) {
     if (collectible.type !== "rock" || collectible.impactCooldownTime > 0) {
       continue;
     }
 
-    const distanceFromPlayer = normalizeRoadPosition(
-      collectible.worldPosition - roadPosition,
-    );
-    const rockLeftEdge = collectible.roadX - ROCK_COLLISION_RADIUS;
-    const rockRightEdge = collectible.roadX + ROCK_COLLISION_RADIUS;
-    const rockBackEdge = distanceFromPlayer - ROCK_COLLISION_DEPTH;
-    const rockFrontEdge = distanceFromPlayer + ROCK_COLLISION_DEPTH;
-    const hasHorizontalEdgeContact =
-      playerRightEdge >= rockLeftEdge && playerLeftEdge <= rockRightEdge;
-    const hasDepthEdgeContact =
-      playerFrontEdge >= rockBackEdge && playerBackEdge <= rockFrontEdge;
-
-    if (!hasHorizontalEdgeContact || !hasDepthEdgeContact) {
+    const contact = getCollectibleContact(collectible, player, roadPosition, view);
+    if (!contact) {
       continue;
     }
 
     collectible.impactCooldownTime = ROCK_IMPACT_COOLDOWN;
-    sideDeltaSum += player.x - collectible.roadX;
+    sideDeltaSum += contact.sideDelta;
     rockHitCount += 1;
   }
 
