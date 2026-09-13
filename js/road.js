@@ -1,5 +1,5 @@
 export const SEGMENT_LENGTH = 250;
-export const DRAW_DISTANCE = 200;
+export const DRAW_DISTANCE = 100;
 
 function smoothStep(progress) {
   return progress * progress * (3 - 2 * progress);
